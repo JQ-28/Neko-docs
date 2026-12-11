@@ -282,6 +282,14 @@ link: ciyun
 background: rgba(248, 248, 255, 0.3)
 ```
 
+```component VPCard
+title: 群聊史官
+desc: 每日发言字数排行，生成话痨榜
+logo: /assets/icon/superpowers.svg
+link: group-historian
+background: rgba(248, 248, 255, 0.3)
+```
+
 
 ```component VPCard
 title: Poke-Plugin

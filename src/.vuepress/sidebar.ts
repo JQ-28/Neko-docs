@@ -248,6 +248,7 @@ export default sidebar({
                "mypower",
                "bottle",
                "ciyun",
+               "group-historian",
                "Poke-Plugin",
              ]
            },
