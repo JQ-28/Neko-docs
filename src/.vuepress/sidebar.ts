@@ -205,6 +205,7 @@ export default sidebar({
                 "image_collection",
                 "dinshi",
                 "bamotalk",
+                "prescript-gif",
               ]
             },
             // 文字生成

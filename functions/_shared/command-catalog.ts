@@ -135,6 +135,10 @@ const commandHints: Record<string, string> = {
   "lsay gl noset": "恢复全局默认概率",
   "lsay help": "功能菜单",
   "lsay info": "插件信息",
+  "/食指指令": "生成食指指令风格的乱码解码 GIF",
+  "/指令": "同上的别名",
+  "/scramble": "同上的别名",
+  "/prescript": "插件的默认命令名",
   "bm": "解析并发送视频链接信息",
   "查天气": "查询指定城市天气",
   "必应壁纸": "获取必应每日壁纸",
@@ -306,6 +310,7 @@ export const commandCategories: CommandCategory[] = [
       yule("emoji", "emoji 合成器", "[emoji]+[emoji]", ["[emoji]+[emoji]", "[emoji][emoji]"], ["emoji", "合成", "表情合成"]),
       yule("dinshi", "定时发图", "定时发图", ["定时发图", "neko日报", "60秒看世界", "知乎日报", "微博热搜", "摸鱼日报", "历史上的今天"], ["定时", "发图", "美图", "日报", "推送"]),
       yule("lsay", "胡乱说", "lsay", ["lsay", "luan说", "ssay", "sao说", "lsay on", "lsay off", "lsay gl show", "lsay gl set", "lsay gl noset", "lsay help", "lsay info"], ["胡乱说", "魔改", "谐音", "乱序", "整活", "说都不会话"]),
+      yule("prescript-gif", "食指指令 GIF", "/食指指令", ["/食指指令", "/指令", "/scramble", "/prescript"], ["食指指令", "像素", "乱码", "GIF", "动图", "废墟图书馆"]),
     ],
   },
   {
