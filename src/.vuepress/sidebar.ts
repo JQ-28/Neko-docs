@@ -12,7 +12,11 @@ export default sidebar({
       link: "jieshao/",
       collapsible: true,
       expanded: true,
-      children: "structure",
+      children: [
+        "catwo",
+        "cellar",
+        "neko",
+      ],
     },
     {
       text: "帮助",
@@ -216,6 +220,7 @@ export default sidebar({
                 "cxh",
                 "fabing",
                 "oooo",
+                "lsay",
               ]
             },
            // 互动娱乐（合并）
@@ -236,7 +241,7 @@ export default sidebar({
                "zhanbu",
                "abook",
                "otto",
-               "homo",
+               "number-meme",
                "Atri",
                "emoji",
                "megumin",

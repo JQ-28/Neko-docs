@@ -31,7 +31,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { usePageData, useRouter } from "vuepress/client";
+import { useRouter } from "vuepress/client";
 
 interface AnnouncementAction {
   text: string;
@@ -88,7 +88,6 @@ const ANNOUNCEMENTS: Announcement[] = [
 
 const STORAGE_PREFIX = "announcement:";
 
-const pageData = usePageData();
 const router = useRouter();
 const mounted = ref(false);
 const dismissedIds = ref<string[]>([]);

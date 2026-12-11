@@ -115,6 +115,14 @@ link: oooo
 background: rgba(248, 248, 255, 0.3)
 ```
 
+```component VPCard
+title: 胡乱说
+desc: 谐音 + 语序乱序，把话说到说都不会话
+logo: /assets/icon/wand-sparkles.svg
+link: lsay
+background: rgba(248, 248, 255, 0.3)
+```
+
 ---
 
 ## ⌗ 互动娱乐
@@ -218,10 +226,10 @@ background: rgba(248, 248, 255, 0.3)
 ```
 
 ```component VPCard
-title: 恶臭数字论证器
-desc: 逸一时 误一世 逸久逸久罢已龄
+title: 数字梗生成器
+desc: 114514 与 6、7 的数字论证
 logo: https://assets.nekodayo.top/nekodocs/image/homo.jpg
-link: homo
+link: number-meme
 background: rgba(248, 248, 255, 0.3)
 ```
 
