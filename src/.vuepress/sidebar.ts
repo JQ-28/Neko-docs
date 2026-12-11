@@ -250,6 +250,7 @@ export default sidebar({
                "bottle",
                "ciyun",
                "group-historian",
+               "mcfish",
                "Poke-Plugin",
              ]
            },

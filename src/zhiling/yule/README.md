@@ -298,6 +298,14 @@ link: group-historian
 background: rgba(248, 248, 255, 0.3)
 ```
 
+```component VPCard
+title: MC 钓鱼
+desc: 在群里抛竿、收集渔获、经营仓库
+logo: /assets/icon/gamepad.svg
+link: mcfish
+background: rgba(248, 248, 255, 0.3)
+```
+
 
 ```component VPCard
 title: Poke-Plugin
