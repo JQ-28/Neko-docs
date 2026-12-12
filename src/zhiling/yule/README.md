@@ -55,7 +55,7 @@ background: rgba(248, 248, 255, 0.3)
 
 ```component VPCard
 title: 食指指令 GIF
-desc: 像素乱码滚动解码的透明动图
+desc: 像素乱码解码动图，还能抽一条指令
 logo: /assets/icon/image.svg
 link: prescript-gif
 background: rgba(248, 248, 255, 0.3)
