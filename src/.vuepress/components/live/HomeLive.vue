@@ -81,6 +81,9 @@
           </span>
         </div>
         <OnlineCounter v-else :static="staticMode" @count="onOnlineCount" />
+        <TreatPixel v-if="treatTarget === card.id" :key="treatKind"
+          class="treat-reaction" :size="24"
+          :name="treatKind === 'blanket' ? 'sleep' : treatKind === 'matcha' ? 'snow' : 'heart'" />
         <!-- 随口的嘀咕是看的东西，不是读的东西：别让读屏软件一路念下去 -->
         <Transition name="home-live-bubble">
           <span
@@ -121,6 +124,10 @@
         />
       </span>
     </div>
+    <LiveTreats v-if="mounted && !staticMode && treatCard"
+      :days="firstSeenDays" :streak="streak" :tick="metaTick"
+      :busy="!!draggingId || !!roamingIds.length || !!playingIds.size"
+      @respond="respondToTreat" />
   </section>
 </template>
 
@@ -128,6 +135,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import OnlineCounter from "./OnlineCounter.vue";
+import LiveTreats from "./LiveTreats.vue";
+import TreatPixel from "./TreatPixel.vue";
 import { markEgg } from "../eggs/egg-utils";
 import { GREETING_REPLY_MS, speechLingerMs, useLiveTalk } from "./live-chat";
 import {
@@ -969,6 +978,23 @@ function readMetaScene(emo: EmoState): NekoMetaScene {
 
 /** 猫卡名字下面那行小字：心情一上来就换成那句说明；
     常态则由光景池里挑，每两分钟才换一次，换的时候避开正挂着的那句 */
+const treatCard = computed(() => liveCards.value.find(card => card.kind === "neko"));
+const treatTarget = ref("");
+const treatKind = ref("");
+let reactionTimer = 0;
+onBeforeUnmount(() => window.clearTimeout(reactionTimer));
+function respondToTreat(line: string, kind: string): void {
+  const card = treatCard.value;
+  if (!card || drag || roamingIds.value.length || playingIds.value.size) return;
+  treatTarget.value = card.id;
+  treatKind.value = kind;
+  window.clearTimeout(reactionTimer);
+  reactionTimer = window.setTimeout(() => { treatTarget.value = ""; }, 2800);
+  talk.stop();
+  talk.sayLine(card, line);
+  talk.scheduleAfterGreeting();
+}
+
 const nekoMeta = computed(() => {
   void metaTick.value;
   const emo = mood.value;

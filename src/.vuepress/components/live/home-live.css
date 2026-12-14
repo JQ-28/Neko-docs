@@ -6016,3 +6016,18 @@ html.dark .home-live-avatar {
     transition: none;
   }
 }
+.home-live-slot > .treat-reaction {
+  position: absolute;
+  left: 32px;
+  top: -15px;
+  z-index: 6;
+  filter: drop-shadow(0 1px 1px #54325266);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .treat-reaction { animation: treat-rise .45s var(--ease-out, ease-out); }
+}
+@keyframes treat-rise {
+  from { transform: translateY(9px) scale(.5); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
