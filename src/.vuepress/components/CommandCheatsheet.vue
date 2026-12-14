@@ -25,7 +25,7 @@
 
     <div class="cheatsheet-hero">
       <span class="hero-glass"></span>
-      <div class="hero-head">指令速查</div>
+      <div class="hero-head">{{ overview ? '今天想玩什么喵？' : '指令速查' }}</div>
       <div class="hero-stats">
         <span class="hero-stat"><b ref="statCats">0</b> 类</span>
         <span class="hero-stat"><b ref="statFeats">0</b> 功能</span>
@@ -34,8 +34,23 @@
       <div class="hero-bar"><i></i></div>
     </div>
 
+    <div v-if="!normalizedKeyword && recent.length" class="recent-row">
+      <strong>最近复制</strong>
+      <button v-for="cmd in recent" :key="cmd" type="button" @click="copy(cmd)">{{ cmd }}</button>
+      <button type="button" class="clear-history" @click="clearRecent">清空记录</button>
+    </div>
+
+    <nav v-if="overview && !normalizedKeyword" class="help-index" aria-label="按分类浏览">
+      <RouterLink v-for="cat in commandCategories" :key="cat.name"
+        :to="cat.items[0].link.replace(/[^/]+$/, '')">
+        <strong>{{ cat.name }}</strong>
+        <span>{{ cat.items.slice(0, 3).map(item => item.title).join(' · ') }}</span>
+        <small>{{ cat.items.length }} 个功能</small>
+      </RouterLink>
+    </nav>
+
     <section
-      v-for="cat in filteredCategories"
+      v-for="cat in sections"
       :key="cat.name"
       class="cheatsheet-cat"
     >
@@ -47,12 +62,24 @@
       <TransitionGroup tag="div" name="card" class="cheatsheet-grid">
         <div v-for="item in cat.items" :key="item.link" class="cheatsheet-card">
           <span class="card-glass"></span>
-          <RouterLink :to="item.link" class="cheatsheet-name">
+          <div class="cheatsheet-card-head">
+            <RouterLink :to="item.link" class="cheatsheet-name">
             <template v-for="(seg, i) in highlight(item.title)" :key="i">
               <mark v-if="seg.hit" class="cheatsheet-mark">{{ seg.text }}</mark>
               <template v-else>{{ seg.text }}</template>
             </template>
-          </RouterLink>
+            </RouterLink>
+            <button type="button" class="cheatsheet-favorite"
+              :aria-pressed="favorites.includes(item.link)"
+              :aria-label="(favorites.includes(item.link) ? '取消收藏 ' : '收藏 ') + item.title"
+              :title="favorites.includes(item.link) ? '取消收藏' : '收藏功能'"
+              @click="toggleFavorite(item)">
+              <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+                <path stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"
+                  d="M12 2 15 8.5 22 9.5 17 14.5 18 22 12 18.5 6 22 7 14.5 2 9.5 9 8.5Z"/>
+              </svg>
+            </button>
+          </div>
           <div class="cheatsheet-cmds">
             <button
               v-for="cmd in item.commands"
@@ -107,7 +134,10 @@ function openRouter(): void {
   window.dispatchEvent(new CustomEvent(OPEN_EVENT));
 }
 
-const keyword = ref(readKeywordFromUrl());
+const props = defineProps<{ overview?: boolean }>();
+const keyword = ref("");
+const favorites = ref<string[]>([]);
+const recent = ref<string[]>([]);
 const liveMessage = ref("");
 const searchInput = ref<HTMLInputElement | null>(null);
 const statCats = ref<HTMLElement | null>(null);
@@ -116,21 +146,68 @@ const statCmds = ref<HTMLElement | null>(null);
 
 const normalizedKeyword = computed(() => keyword.value.trim().toLowerCase());
 
+const allItems = commandCategories.flatMap(cat => cat.items);
+const byLink = new Map(allItems.map(item => [item.link, item]));
+const validCommands = new Set(allItems.flatMap(item => item.commands));
+type Entry = typeof allItems[number];
+
+function rank(item: Entry, kw: string) {
+  const names = [item.title, item.command, ...item.commands].map(s => s.toLowerCase());
+  if (names.includes(kw)) return 0;
+  if (names.some(s => s.includes(kw))) return 1;
+  if (item.keywords.some(s => s.toLowerCase().includes(kw))) return 2;
+  if (item.commands.some(cmd => hintFor(item.title, cmd)?.toLowerCase().includes(kw))) return 3;
+  return 4;
+}
+
 const filteredCategories = computed(() => {
   const kw = normalizedKeyword.value;
   if (!kw) return commandCategories;
-  return commandCategories.flatMap((cat) => {
-    // 命中分类名时整类保留，避免搜索「音游」这类词返回空
-    if (cat.name.toLowerCase().includes(kw)) return [cat];
-    const items = cat.items.filter(
-      (item) =>
-        item.title.toLowerCase().includes(kw) ||
-        item.command.toLowerCase().includes(kw) ||
-        item.commands.some((cmd) => cmd.toLowerCase().includes(kw))
-    );
-    return items.length ? [{ name: cat.name, items }] : [];
-  });
+  const scores = new Map(allItems.map(item => [item, rank(item, kw)]));
+  const score = (item: Entry) => scores.get(item) ?? 4;
+  return commandCategories.map(cat => ({
+    name: cat.name,
+    items: cat.items.filter(item => score(item) < 4 || cat.name.toLowerCase().includes(kw))
+      .sort((a,b) => score(a) - score(b)),
+  })).filter(cat => cat.items.length)
+    .sort((a,b) => score(a.items[0]) - score(b.items[0]));
 });
+
+const sections = computed(() => {
+  if (normalizedKeyword.value) return filteredCategories.value;
+  const categories = props.overview ? [] : filteredCategories.value;
+  const items = favorites.value.flatMap(link => byLink.get(link) ?? []);
+  return items.length ? [{ name: "我的收藏", items }, ...categories] : categories;
+});
+
+const favoriteKey = "neko-favorite-commands";
+const recentKey = "neko-recent-commands";
+
+function readList(key: string, valid: (value: string) => boolean): string[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(key) ?? "[]");
+    if (Array.isArray(list)) return [...new Set<string>(list.filter(s => typeof s === "string" && valid(s)))];
+  } catch { /* 存储不可用时仍可在当前页面操作 */ }
+  return [];
+}
+
+function saveList(key: string, list: string[]) {
+  try { localStorage.setItem(key, JSON.stringify(list)); }
+  catch { showTip("浏览器无法保存，改动仅在本页有效"); }
+}
+
+function toggleFavorite(item: Entry) {
+  const remove = favorites.value.includes(item.link);
+  favorites.value = remove ? favorites.value.filter(link => link !== item.link) : [item.link, ...favorites.value];
+  saveList(favoriteKey, favorites.value);
+  announce((remove ? "已取消收藏 " : "已收藏 ") + item.title);
+}
+
+function clearRecent() {
+  recent.value = [];
+  saveList(recentKey, []);
+  announce("最近复制已清空");
+}
 
 const filteredFeats = computed(() =>
   filteredCategories.value.reduce((sum, cat) => sum + cat.items.length, 0)
@@ -257,6 +334,8 @@ function handleGlobalKeydown(event: KeyboardEvent): void {
 function copy(text: string): void {
   copyText(text)
     .then(() => {
+      recent.value = [text, ...recent.value.filter(cmd => cmd !== text)].slice(0, 12);
+      saveList(recentKey, recent.value);
       showTip("指令已复制");
       announce(`已复制指令 ${text}`);
     })
@@ -278,12 +357,15 @@ watch(filteredFeats, (count) => {
   }, ANNOUNCE_DELAY);
 });
 
-watch(filteredCategories, () => {
+watch(sections, () => {
   updateStats();
   nextTick(refreshCardObserver);
 });
 
 onMounted(() => {
+  favorites.value = readList(favoriteKey, link => byLink.has(link));
+  recent.value = readList(recentKey, cmd => validCommands.has(cmd)).slice(0, 12);
+  keyword.value = readKeywordFromUrl();
   nextTick(() => {
     updateStats();
     refreshCardObserver();
@@ -939,5 +1021,49 @@ html.dark .cheatsheet-empty {
   .hero-stat b {
     font-size: 17px;
   }
+}
+.cheatsheet-card-head, .recent-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cheatsheet-card-head .cheatsheet-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cheatsheet-favorite, .recent-row button {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  min-height: 36px;
+}
+.cheatsheet-favorite { display: grid; place-items: center; width: 36px; flex: none; fill: none; }
+.cheatsheet-favorite[aria-pressed=true] { fill: currentColor; }
+.cheatsheet-favorite:hover, .cheatsheet-favorite[aria-pressed=true], .help-index strong, .recent-row strong {
+  color: var(--vp-c-accent, #096dd9);
+}
+.recent-row { flex-wrap: wrap; margin-block: 16px; }
+.recent-row button {
+  background: var(--vp-c-bg-soft);
+  border-radius: 8px;
+  padding: 4px 10px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.recent-row button:hover { color: var(--vp-c-accent); }
+.recent-row .clear-history { margin-inline-start: auto; background: transparent; font-size: .88rem; }
+.help-index a {
+  display: grid;
+  grid-template-columns: 4em 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 18px 6px;
+  border-bottom: 1px solid var(--vp-c-divider);
+  color: inherit;
+}
+.help-index a:hover { background: var(--vp-c-bg-soft); }
+.help-index span, .help-index small { color: var(--vp-c-text-subtle); }
+@media (max-width: 540px) {
+  .help-index a { grid-template-columns: 1fr auto; gap: 4px; }
+  .help-index span { grid-row: 2; grid-column: 1 / -1; font-size: .9rem; }
 }
 </style>

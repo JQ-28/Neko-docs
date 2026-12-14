@@ -1,6 +1,12 @@
 <template>
   <section class="home-intro" :class="{ entered }">
     <HomeLive />
+    <nav class="home-neko-links" aria-label="小猫窝导览">
+      <RouterLink to="/jieshao/neko">认识 neko</RouterLink>
+      <RouterLink to="/jieshao/catwo">小猫窝的来历</RouterLink>
+      <RouterLink to="/jieshao/cellar">去地下室聊天</RouterLink>
+      <RouterLink to="/zhiling/yule/prescript-gif#食指终端机">戳戳终端机</RouterLink>
+    </nav>
 
     <h2 class="home-intro-title" data-drop="title">
       <span class="home-intro-bar" aria-hidden="true"></span>
@@ -230,6 +236,24 @@ onBeforeUnmount(() => {
   recentAbort?.abort();
 });
 </script>
+
+<style scoped>
+.home-neko-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.5rem;
+  margin: .5rem auto 1.5rem;
+}
+.home-neko-links a {
+  color: var(--vp-c-accent, #096dd9);
+  line-height: 44px;
+}
+.home-neko-links a:hover { text-decoration: underline; }
+@media (max-width: 540px) {
+  .home-neko-links { display: grid; grid-template-columns: repeat(2, 1fr); text-align: center; gap: 0; }
+}
+</style>
 
 <style scoped>
 .home-intro {

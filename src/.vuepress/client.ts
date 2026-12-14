@@ -1,21 +1,17 @@
 import { defineClientConfig, usePageData } from "vuepress/client";
-import { createApp, nextTick, onBeforeUnmount, onMounted, watch } from "vue";
+import { defineAsyncComponent, createApp, nextTick, onBeforeUnmount, onMounted, watch } from "vue";
 import { copyText, showTip } from "./components/shared/copy-utils";
 import NavbarToolsLink from "./components/NavbarToolsLink.vue";
 import CustomOutlook from "./components/CustomOutlook.vue";
 import MiaoToggle from "./components/MiaoToggle.vue";
-import HomeIntro from "./components/HomeIntro.vue";
 import QQChat from "./components/qq/QQChat.vue";
 import QQMessage from "./components/qq/QQMessage.vue";
 import QQVoice from "./components/qq/QQVoice.vue";
 import QQImage from "./components/qq/QQImage.vue";
-import TimelineGallery from "./components/TimelineGallery.vue";
-import ApplyForm from "./components/ApplyForm.vue";
+
 import CopyCommand from "./components/CopyCommand.vue";
-import CommandCheatsheet from "./components/CommandCheatsheet.vue";
 import CommandRouter from "./components/CommandRouter.vue";
 import AnnouncementPopup from "./components/AnnouncementPopup.vue";
-import BotStatus from "./components/BotStatus.vue";
 import CardCourier from "./components/live/CardCourier.vue";
 import EggCollection from "./components/eggs/EggCollection.vue";
 import {
@@ -67,18 +63,18 @@ export default defineClientConfig({
   enhance: ({ app }) => {
     app.component("NavbarToolsLink", NavbarToolsLink);
     app.component("CustomOutlook", CustomOutlook);
-    app.component("HomeIntro", HomeIntro);
+    app.component("HomeIntro", defineAsyncComponent(() => import("./components/HomeIntro.vue")));
     app.component("QQChat", QQChat);
     app.component("QQMessage", QQMessage);
     app.component("QQVoice", QQVoice);
     app.component("QQImage", QQImage);
-    app.component("TimelineGallery", TimelineGallery);
-    app.component("ApplyForm", ApplyForm);
+    app.component("TimelineGallery", defineAsyncComponent(() => import("./components/TimelineGallery.vue")));
+    app.component("ApplyForm", defineAsyncComponent(() => import("./components/ApplyForm.vue")));
     app.component("CopyCommand", CopyCommand);
-    app.component("CommandCheatsheet", CommandCheatsheet);
+    app.component("CommandCheatsheet", defineAsyncComponent(() => import("./components/CommandCheatsheet.vue")));
     app.component("CommandRouter", CommandRouter);
     app.component("AnnouncementPopup", AnnouncementPopup);
-    app.component("BotStatus", BotStatus);
+    app.component("BotStatus", defineAsyncComponent(() => import("./components/BotStatus.vue")));
     app.component("EggCollection", EggCollection);
   },
 

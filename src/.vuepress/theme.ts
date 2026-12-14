@@ -141,7 +141,11 @@ export default hopeTheme({
       appendBase: true,
       update: "disable",
       generateSWConfig: {
-        globIgnores: ["index.html", "404.html"],
+        globIgnores: [
+          "index.html",
+          "404.html",
+          "prescript-terminal/**",
+        ],
         navigateFallback: null,
       },
       apple: {
