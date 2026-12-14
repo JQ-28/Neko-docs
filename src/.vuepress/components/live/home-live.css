@@ -6031,3 +6031,43 @@ html.dark .home-live-avatar {
   from { transform: translateY(9px) scale(.5); opacity: 0; }
   to { transform: translateY(0) scale(1); opacity: 1; }
 }
+.home-live-slot[data-aim] {
+  outline: 2px dashed var(--vp-c-accent, #096dd9);
+  outline-offset: 4px;
+  border-radius: 16px;
+}
+.home-live-slot .home-live-avatar, .home-live-slot :deep(.home-online-avatar) {
+  translate: var(--look-x, 0) var(--look-y, 0);
+}
+.home-live-slot .worn {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 4;
+}
+.home-live-slot .worn.on-right { left: auto; right: 10px; }
+.home-live-slot[data-treat="box"] :deep(img) {
+  translate: 0 7px;
+  scale: .8;
+}
+.home-live-slot[data-treat="box"] .worn { transform: translateY(-57%); }
+@media (max-width: 540px) {
+  .home-live-slot .worn:not(.on-right) { left: 5px; }
+  .home-live-slot .worn.on-right { right: 5px; }
+}
+.home-live-slot[data-treat="blanket"] .worn {
+  transform: translateY(-18%) scale(.86);
+}
+.home-live-slot[data-treat="phones"] .worn { transform: translateY(-57%); }
+@media (prefers-reduced-motion: no-preference) {
+  .home-live-slot[data-treat="mint"] :deep(img),
+  .home-live-slot[data-treat="wand"] :deep(img) {
+    animation: treat-jump .36s ease-in-out 4;
+  }
+  .home-live-slot[data-treat="phones"]:not(.is-dragging):not(.is-playing) :deep(img),
+  .home-live-slot[data-treat="phones"] .worn { animation: treat-beat .55s ease-in-out 7; }
+}
+@keyframes treat-jump { 50% { translate: 0 -7px; rotate: 9deg; } }
+@keyframes treat-beat { 50% { translate: 0 3px; rotate: 1deg; } }

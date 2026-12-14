@@ -46,6 +46,8 @@
         :data-play="playingIds.has(card.id) ? playingName : undefined"
         :data-gesture="speakingId === card.id && speakingGesture ? speakingGesture : undefined"
         :data-mood="mood"
+        :data-treat="treatTarget === card.id ? treatKind : undefined"
+        :data-aim="aimTarget === card.id ? 'yes' : undefined"
         :data-say="speakingId === card.id ? sayParity : undefined"
         :data-scene="liveScene"
         @pointerdown="onPointerDown($event, card)"
@@ -84,6 +86,8 @@
         <TreatPixel v-if="treatTarget === card.id" :key="treatKind"
           class="treat-reaction" :size="24"
           :name="treatKind === 'blanket' ? 'sleep' : treatKind === 'matcha' ? 'snow' : 'heart'" />
+        <TreatPixel v-if="treatTarget === card.id && wearable" class="worn"
+          :class="{ 'on-right': card.kind === 'online' }" :name="wearable" :size="48" />
         <!-- 随口的嘀咕是看的东西，不是读的东西：别让读屏软件一路念下去 -->
         <Transition name="home-live-bubble">
           <span
@@ -124,7 +128,8 @@
         />
       </span>
     </div>
-    <LiveTreats v-if="mounted && !staticMode && treatCard"
+    <LiveTreats v-if="mounted && !staticMode && liveCards.length"
+      :cards="liveCards" :hit="giftHit" @aim="aimGift"
       :days="firstSeenDays" :streak="streak" :tick="metaTick"
       :busy="!!draggingId || !!roamingIds.length || !!playingIds.size"
       @respond="respondToTreat" />
@@ -890,7 +895,7 @@ const show = useLiveShow({
   // 三条排期链（日常对手戏、独处小动作、大编舞）都读它，所以这里的每一条都要算全 ——
   // 少了「拎着卡」这一条，卡片在人手上也会跟旁边那张配合着动；
   // 少了「飘去隔壁」这一条，飘走的那只会隔着屏幕跟留下来的那只对演
-  bigReady: () => !talk.isChatting() && !drag && roamingIds.value.length === 0,
+  bigReady: () => !aiming && !talk.isChatting() && !drag && roamingIds.value.length === 0,
   // 特别节目开演前现量一次余地：量完顺手把 --play-gap / --play-span 写到槽位上，
   // 所以「量到多少」就是「这一段能走多远」
   measureSpan: () => {
@@ -907,7 +912,7 @@ const talk = useLiveTalk({
   visible: () => stageVisible,
   // 页面切到后台就别说话了：说了也没人听得见，白排一场
   ready: () =>
-    !drag && !show.isPlaying() && roamingIds.value.length === 0 && !document.hidden,
+    !aiming && !drag && !show.isPlaying() && roamingIds.value.length === 0 && !document.hidden,
   // 被戳的回话比它宽松：正演着戏也回一句 —— 那是用户主动点的一下
   canPoke: () => !drag && roamingIds.value.length === 0 && !document.hidden,
   peers: () => ({ count: peerLink.peerCount.value, sides: peerLink.peerSides.value }),
@@ -978,21 +983,65 @@ function readMetaScene(emo: EmoState): NekoMetaScene {
 
 /** 猫卡名字下面那行小字：心情一上来就换成那句说明；
     常态则由光景池里挑，每两分钟才换一次，换的时候避开正挂着的那句 */
-const treatCard = computed(() => liveCards.value.find(card => card.kind === "neko"));
+const aimTarget = ref("");
+let aiming = false;
+function giftHit(x: number, y: number) {
+  for (const [id, slot] of slotEls) {
+    const r = slot.getBoundingClientRect();
+    if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return id;
+  }
+  return "";
+}
+function aimGift(active: boolean, id: string, x: number, y: number, wand: boolean) {
+  aiming = active;
+  aimTarget.value = id;
+  for (const slot of slotEls.values()) {
+    if (!active || !wand || reduceMotionQuery?.matches) {
+      slot.style.removeProperty("--look-x");
+      slot.style.removeProperty("--look-y");
+      continue;
+    }
+    const r = slot.getBoundingClientRect();
+    const dx = x - r.left - r.width/2;
+    const dy = y - r.top - r.height/2;
+    const scale = 6 / Math.max(50, Math.hypot(dx, dy));
+    slot.style.setProperty("--look-x", dx*scale + "px");
+    slot.style.setProperty("--look-y", dy*scale + "px");
+  }
+}
 const treatTarget = ref("");
 const treatKind = ref("");
+const wearable = computed(() => {
+  const id = treatKind.value;
+  return id === "box" || id === "blanket" || id === "phones" ? id : undefined;
+});
 let reactionTimer = 0;
-onBeforeUnmount(() => window.clearTimeout(reactionTimer));
-function respondToTreat(line: string, kind: string): void {
-  const card = treatCard.value;
+let followTimer = 0;
+onBeforeUnmount(() => {
+  window.clearTimeout(reactionTimer);
+  window.clearTimeout(followTimer);
+});
+function respondToTreat(line: string, kind: string, target: string, follow: string): void {
+  const card = target ? liveCards.value.find(c => c.id === target) : liveCards.value[0];
   if (!card || drag || roamingIds.value.length || playingIds.value.size) return;
-  treatTarget.value = card.id;
+  window.clearTimeout(followTimer);
+  treatTarget.value = target;
   treatKind.value = kind;
   window.clearTimeout(reactionTimer);
-  reactionTimer = window.setTimeout(() => { treatTarget.value = ""; }, 2800);
+  reactionTimer = window.setTimeout(() => { treatTarget.value = ""; }, 4200);
   talk.stop();
+  if (target && card.kind === "neko") talk.treatMood(kind);
   talk.sayLine(card, line);
   talk.scheduleAfterGreeting();
+  const mate = liveCards.value.find(c => c.kind !== card.kind);
+  if (follow && mate) {
+    followTimer = window.setTimeout(() => {
+      if (drag || aiming || roamingIds.value.length || show.isPlaying() || document.hidden ||
+          speech.value !== line || !liveCards.value.some(c => c.id === mate.id) ||
+          !liveCards.value.some(c => c.id === target)) return;
+      talk.sayLine(mate, follow);
+    }, 2150);
+  }
 }
 
 const nekoMeta = computed(() => {

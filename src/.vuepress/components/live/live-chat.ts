@@ -201,6 +201,7 @@ export interface TalkHost {
 }
 
 export interface LiveTalk {
+  treatMood(kind: string): void;
   /** 哪张卡正在冒话（空串表示没在冒） */
   readonly speakingId: Ref<string>;
   /** 冒出来的那句话 */
@@ -891,6 +892,11 @@ export function useLiveTalk(host: TalkHost): LiveTalk {
     speechShown,
     sayParity,
     say: (card, type) => showSpeech(card.id, pickLine(card, type)),
+    treatMood: kind => {
+      if (kind === "coffee") holdEmo("happy", 60000);
+      if (kind === "mint") holdEmo("happy", 8000);
+      if (kind === "blanket") holdEmo("sleepy", 12000);
+    },
     // 与 pickLine 一个口径：记下这张卡上一句说了什么、这句已经说过了 ——
     // 反复把同一张卡拎到同一个落点，才不会一字不差地复述同一句
     sayLine: (card, line) => {
