@@ -71,7 +71,9 @@ button:disabled { opacity: .36; cursor: default; }
 .tools button:hover:not(:disabled) { background: #e7c58712; }
 #scale { width: 52px; text-align: center; font: 16px Georgia,serif; font-variant-numeric: tabular-nums; }
 #reset { border-left: 1px solid #dcc28c42; color: var(--gold); }
-#reset svg { width: 19px; stroke: currentColor; stroke-width: 1.5; fill: none; stroke-linecap: round; }
+#sound[hidden], #sound[aria-pressed=true] .mute, #sound[aria-pressed=false] .waves { display: none; }
+#sound[aria-pressed=true] { color: var(--gold); }
+#sound svg, #reset svg { width: 19px; stroke: currentColor; stroke-width: 1.5; fill: none; stroke-linecap: round; }
 footer {
   bottom: 0; padding: 44px var(--edge) max(3.6vh,env(safe-area-inset-bottom),20px);
   text-align: center; background: linear-gradient(transparent,#060b14e8 41%,#060a13fa 86%);
@@ -131,4 +133,14 @@ nav button[aria-pressed=true]::after {
   .tools button { height: 34px; width: 36px; }
   footer { padding: 16px var(--edge) 9px; }
   nav button { font-size: 14px; min-height: 36px; }
+}
+@media (max-width: 470px) {
+  .title p, #crest { display: none; }
+  h1 { font-size: 17px; letter-spacing: .04em; }
+  .tools button { width: 32px; }
+  #scale { width: 39px; }
+}
+@media (max-width: 310px) {
+  .title { display: none; }
+  header { justify-content: center; }
 }
