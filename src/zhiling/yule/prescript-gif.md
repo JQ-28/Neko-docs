@@ -44,6 +44,19 @@ background: rgba(248, 248, 255, 0.3)
 
 两件事：把一句话做成《废墟图书馆》里那种像素乱码解码动图，或者从终端机里抽一条指令给你。
 
+## 食指终端机
+
+<iframe
+  src="/prescript-terminal/index.html"
+  title="食指终端机三维交互演示"
+  loading="lazy"
+  style="display: block; width: 100%; height: clamp(400px, 60vh, 560px); border: 0; border-radius: 16px;"
+></iframe>
+
+拖动机身可以转到背面，选「屏幕特写」再轻点屏幕，就能看到示例指令逐字解码。想领取自己的指令，在 QQ 群里发送 [抽指令](#抽指令) 即可。
+
+<a href="/prescript-terminal/index.html" target="_blank" rel="noopener">在新窗口打开终端机</a>
+
 ## 食指指令
 
 ```
