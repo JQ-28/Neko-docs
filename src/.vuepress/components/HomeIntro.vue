@@ -46,19 +46,23 @@
       </div>
     </div>
 
+    <AnnouncementPopup />
+
     <section v-if="recents.length" class="home-recent">
       <h2 class="home-intro-title">
         <span class="home-intro-bar" aria-hidden="true"></span>
         最近更新
       </h2>
-      <div class="home-recent-list">
+      <div class="home-recent-list" role="list">
         <div
-          v-for="item in recents"
+          role="listitem"
+          v-for="(item, index) in recents"
           :key="item.time + item.message"
           class="home-recent-item"
           data-drop="recent"
         >
-          <span class="home-recent-time">{{ item.time }}</span>
+          <TreatPixel v-if="index === 0" name="fish" :size="26" class="latest-stamp" />
+          <time class="home-recent-time" :datetime="item.time.replace(' ', 'T')">{{ item.time }}</time>
           <span class="home-recent-message">{{ item.message }}</span>
         </div>
       </div>
@@ -99,6 +103,7 @@
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { copyText, showTip } from "./shared/copy-utils";
 import HomeLive from "./live/HomeLive.vue";
+import TreatPixel from "./live/TreatPixel.vue";
 
 interface HomeFeat {
   name: string;
@@ -258,7 +263,11 @@ onBeforeUnmount(() => {
 <style scoped>
 .home-intro {
   --accent: var(--vp-c-accent, #096dd9);
-  margin: 36px 0 8px;
+  margin: 24px 0 8px;
+}
+
+.home-feats + .announcement {
+  margin-top: 36px;
 }
 
 /* ===== 首屏入场：各区块依次淡入上浮，只动 transform/opacity ===== */
@@ -278,10 +287,8 @@ onBeforeUnmount(() => {
 }
 
 .home-intro.entered .home-feat {
-  /* 入场用 multipart 语法和常驻浮动并存：后者用 translate 属性，不会覆盖入场的 transform */
-  animation: home-rise 0.5s var(--ease-out) backwards,
-    neko-card-float 10s cubic-bezier(0.455, 0.03, 0.515, 0.955) infinite;
-  animation-delay: calc(0.08s + var(--i) * 0.07s), calc(var(--i) * -1.7s);
+  animation: home-rise 0.32s var(--ease-out) backwards;
+  animation-delay: calc(var(--i) * 0.045s);
 }
 
 .home-intro.entered .home-recent {
@@ -340,11 +347,10 @@ html.dark .home-intro-sub {
   position: relative;
   overflow: hidden;
   padding: 16px 18px;
-  border-radius: 22px;
-  background: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  box-shadow: 0 10px 25px color-mix(in srgb, var(--accent) 12%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  border-radius: 20px;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--tint) 18%, var(--neko-card)), var(--neko-card) 70%);
+  border: 1px solid var(--neko-edge);
+  box-shadow: var(--neko-lift);
   --rotation: 0deg;
   rotate: var(--rotation);
   scale: 1;
@@ -352,10 +358,10 @@ html.dark .home-intro-sub {
     box-shadow 0.45s ease, border-color 0.3s ease;
 }
 
-.home-feat:nth-child(4n + 1) { --rotation: 0.8deg; }
-.home-feat:nth-child(4n + 2) { --rotation: -0.6deg; }
-.home-feat:nth-child(4n + 3) { --rotation: 0.5deg; }
-.home-feat:nth-child(4n + 4) { --rotation: -0.4deg; }
+.home-feat:nth-child(4n + 1) { --rotation: 0.6deg; --tint: #ff9ed5; }
+.home-feat:nth-child(4n + 2) { --rotation: -0.5deg; --tint: #aca3ef; }
+.home-feat:nth-child(4n + 3) { --rotation: 0.4deg; --tint: #7fb0ff; }
+.home-feat:nth-child(4n + 4) { --rotation: -0.3deg; --tint: #81d1c3; }
 
 .home-feat-glass {
   position: absolute;
@@ -393,8 +399,8 @@ html.dark .home-intro-sub {
 
 .home-feat-desc {
   display: block;
-  font-size: 12px;
-  color: #7d6c8e;
+  font-size: 0.875rem;
+  color: var(--neko-muted);
   line-height: 1.5;
   margin-bottom: 12px;
 }
@@ -410,14 +416,13 @@ html.dark .home-intro-sub {
 .home-feat-cmd {
   display: inline-flex;
   align-items: center;
-  min-height: 26px;
+  min-height: 34px;
   padding: 4px 12px;
   border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 8%, transparent);
-  color: var(--accent);
-  font-size: 12px;
-  font-family: inherit;
+  color: color-mix(in srgb, var(--accent) 60%, var(--neko-ink));
+  font: 600 .875rem var(--neko-mono);
   cursor: pointer;
   transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease,
     transform 0.15s var(--ease-out);
@@ -449,12 +454,6 @@ html.dark .home-intro-sub {
     border-color: color-mix(in srgb, var(--accent) 55%, transparent);
     transform: translateY(-2px);
   }
-}
-
-html.dark .home-feat {
-  background: rgba(44, 44, 44, 0.6);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 html.dark .home-feat-glass {
@@ -553,21 +552,32 @@ html.dark .home-more {
 }
 
 .home-recent-list {
-  display: grid;
-  gap: 8px;
+  margin-left: 15px;
+  padding-left: 25px;
+  background: linear-gradient(var(--neko-edge) 95%, transparent) left center / 2px 100% no-repeat;
 }
-
 .home-recent-item {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  border-radius: 14px;
-  background: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 8%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  align-items: baseline;
+  gap: 20px;
+  padding: 13px 4px;
 }
+.latest-stamp, .home-recent-item:not(:first-child)::before {
+  position: absolute;
+  left: -24px;
+  top: 24px;
+  transform: translate(-50%, -50%);
+  background-color: var(--vp-c-bg);
+}
+.home-recent-item:not(:first-child)::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: 2px solid var(--neko-edge);
+  border-radius: 50%;
+}
+.home-recent-item:first-child .home-recent-message { font-weight: 650; }
 
 .home-recent-time {
   flex: none;
@@ -581,18 +591,11 @@ html.dark .home-more {
 .home-recent-message {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-html.dark .home-recent-item {
-  background: rgba(44, 44, 44, 0.6);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  font-size: .9rem;
+  font-weight: 500;
+  color: var(--neko-ink);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
 }
 
 html.dark .home-recent-time {
@@ -624,13 +627,18 @@ html.dark .home-recent-time {
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
-    padding: 10px 14px;
+    padding: 12px 0;
   }
 
   .home-recent-message {
     white-space: normal;
     line-height: 1.6;
   }
+}
+
+@media (hover: none), (max-width: 768px) {
+  .home-feat-cmd, .home-cta-ghost { box-sizing: border-box; min-height: 44px; font-size: 0.875rem; }
+  .home-feat-cmd { padding-inline: 10px; }
 }
 
 /* ===== 拎着卡片能落在哪儿 =====
@@ -702,8 +710,10 @@ html.dark .home-cta-bin {
     animation: none;
   }
 
-  .home-feat {
+  .home-feat, .home-feat:hover, [data-drop][data-drop-lit] {
     rotate: 0deg;
+    scale: 1;
   }
+  .home-intro :is(.home-feat-cmd, .home-cta-ghost):is(:hover, :active) { transform: none; }
 }
 </style>

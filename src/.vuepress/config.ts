@@ -190,6 +190,35 @@ export default defineUserConfig({
 
   clientConfigFile: path.resolve(__dirname, './client.ts'),
 
+  extendsMarkdown(md) {
+    // 保留原始表头语义，让窄屏按行显示时也能辨认每个字段。
+    md.core.ruler.after("inline", "neko-command-tables", ({ tokens }) => {
+      let headers: string[] = [];
+      let table = -1;
+      let column = 0;
+      tokens.forEach((token, i) => {
+        if (token.type === "table_open") {
+          table = i;
+          headers = [];
+        } else if (token.type === "th_open") {
+          headers.push(tokens[i + 1].content.trim());
+        } else if (token.type === "thead_close" && table >= 0) {
+          if (headers.length < 3 || !/^(指令|命令|功能名称|触发词|指令名称)$/.test(headers[0])) {
+            table = -1;
+            return;
+          }
+          tokens[table].attrJoin("class", "neko-command-table");
+        } else if (token.type === "tr_open") {
+          column = 0;
+        } else if (token.type === "td_open" && table >= 0) {
+          token.attrSet("data-label", headers[column++]);
+        } else if (token.type === "table_close") {
+          table = -1;
+        }
+      });
+    });
+  },
+
   onInitialized: async (app) => {
     await generateRecentUpdates();
     injectSEO(app);
@@ -206,18 +235,7 @@ export default defineUserConfig({
     }),
   ],
   head: [
-    ["link", { rel: "preconnect", href: "https://fonts.googleapis.com" }],
-    [
-      "link",
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" },
-    ],
-    [
-      "link",
-      {
-        href: "https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@100..900&family=ZCOOL+KuaiLe&display=swap",
-        rel: "stylesheet",
-      },
-    ]
+    ['link', { rel: 'stylesheet', href: '/fonts/neko.css' }],
   ],
 
 

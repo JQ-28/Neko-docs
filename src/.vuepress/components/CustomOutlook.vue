@@ -8,8 +8,9 @@
       :aria-expanded="open"
       :aria-label="'外观设置'"
       @click="open = !open"
-      @keydown.enter.prevent="open = !open"
-      @keydown.space.prevent="open = !open"
+      @keydown.enter.self.prevent="open = !open"
+      @keydown.space.self.prevent="open = !open"
+      @keydown.esc="open = false"
     >
       <svg
         class="icon"
@@ -84,6 +85,7 @@
           </button>
         </div>
         <MiaoToggle />
+        <ReadingPreferences />
       </div>
     </div>
   </div>
@@ -93,6 +95,8 @@
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { usePageData } from "vuepress/client";
 import MiaoToggle from "./MiaoToggle.vue";
+import ReadingPreferences from './ReadingPreferences.vue';
+import { changeAppearance } from "./motion/site-motion";
 
 const THEME_COLOR_KEY = "VUEPRESS_THEME_COLOR";
 const SCHEME_KEY = "vuepress-theme-hope-scheme";
@@ -127,7 +131,11 @@ function applyScheme(status: string): void {
   document.documentElement.dataset.theme = isDark.value ? "dark" : "light";
 }
 
-function toggleDark(): void {
+function toggleDark(event: MouseEvent): void {
+  changeAppearance(event.currentTarget as HTMLElement, switchScheme);
+}
+
+function switchScheme(): void {
   const next = isDark.value ? "light" : "dark";
   try {
     localStorage.setItem(SCHEME_KEY, next);
@@ -245,11 +253,12 @@ onBeforeUnmount(() => {
   overflow-y: auto;
 
   box-sizing: border-box;
-  min-width: 120px;
+  min-width: 246px;
+  max-height: calc(100dvh - var(--navbar-height) - 16px);
   margin: 0;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--vp-c-gutter);
-  border-radius: 0.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--neko-edge);
+  border-radius: var(--neko-radius);
 
   background: var(--vp-c-bg);
   box-shadow: 2px 2px 10px var(--vp-c-shadow);
@@ -293,6 +302,8 @@ onBeforeUnmount(() => {
 
 .vp-theme-color-picker {
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px 2px;
   margin: 0;
   padding: 0;
   list-style-type: none;
@@ -373,8 +384,9 @@ onBeforeUnmount(() => {
 /* 移动端：触控区放大到 44px 级，面板限宽防止溢出视口 */
 @media (max-width: 719px) {
   .vp-outlook-dropdown {
-    min-width: 220px;
-    max-width: calc(100vw - 24px);
+    width: min(270px, calc(100vw - 24px));
+    min-width: 0;
+    inset-inline-end: -60px;
   }
 
   .vp-color-mode-switch {

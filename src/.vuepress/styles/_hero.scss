@@ -1,0 +1,151 @@
+.vp-project-home {
+  --sky-wash: 242 248 255;
+  --sky-ink: #172f58;
+  --sky-title: #124c9b;
+  --sky-paper: #ffffffdb;
+
+  .vp-hero-info-wrapper.hero-fullscreen {
+    isolation: isolate;
+    height: auto !important;
+    min-height: calc(100svh - var(--navbar-height));
+    background: rgb(var(--sky-wash));
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        linear-gradient(to top, var(--vp-c-bg), transparent 13%),
+        linear-gradient(95deg, rgb(var(--sky-wash) / 0.96) 2%, rgb(var(--sky-wash) / 0.82) 32%, transparent 75%);
+    }
+  }
+
+  // 原图左侧 21% 和底部 15% 是印刷白边。横竖屏都只取插画区域。
+  .vp-hero-info-wrapper .vp-hero-mask {
+    background-size: max(131%, 148svh) auto;
+    background-position: right 55%;
+    background-repeat: no-repeat;
+    z-index: -1;
+    opacity: 1;
+  }
+  .vp-hero-info-wrapper .vp-hero-info {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 1140px);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    margin: auto;
+    padding: 64px clamp(36px, 5vw, 72px) 100px;
+  }
+  .vp-hero-info .vp-hero-image {
+    width: min(32vw, 382px);
+    height: clamp(240px, 48svh, 424px);
+    max-width: 100%;
+    max-height: none;
+    object-fit: contain;
+    margin: 0;
+    filter: drop-shadow(0 10px 16px rgb(33 51 111 / 16%));
+  }
+  .vp-hero-info .vp-hero-infos {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    text-align: left;
+    color: var(--sky-ink);
+  }
+  .vp-hero-infos #main-title {
+    margin: 0;
+    font: 400 clamp(3.1rem, 6vw, 5.5rem)/1.12 var(--neko-display);
+    color: var(--sky-title);
+    -webkit-text-fill-color: currentColor;
+    background: none;
+    white-space: nowrap;
+  }
+  .vp-hero-infos #main-description {
+    max-width: 23em;
+    margin: 1.35rem 0 2rem;
+    color: var(--sky-ink);
+    font: 500 clamp(1.05rem, 1.5vw, 1.3rem)/1.75 var(--neko-body);
+    white-space: pre-line;
+    text-wrap: balance;
+  }
+  .vp-hero-infos .vp-hero-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+  }
+  .vp-hero-actions .vp-hero-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 1.25rem;
+    margin: 0;
+    border-radius: 99px;
+    box-sizing: border-box;
+    font: 600 1rem/1.4 var(--neko-body);
+    transition: box-shadow var(--neko-fast) var(--ease-out);
+    &.primary { background: color-mix(in srgb, var(--vp-c-accent) 78%, #09254c); color: white; }
+    &.default { background: var(--sky-paper); color: var(--sky-ink); }
+    &:hover { box-shadow: 0 4px 16px rgb(22 53 114 / 22%); }
+  }
+  .vp-hero-info-wrapper .vp-hero-slide-down-button {
+    z-index: 2;
+    color: var(--sky-ink);
+    opacity: 0.8;
+  }
+}
+
+html.dark .vp-project-home {
+  --sky-wash: 16 25 49;
+  --sky-ink: #f2f5ff;
+  --sky-title: #c6ddff;
+  --sky-paper: #23304aef;
+  .vp-hero-mask { filter: brightness(0.46) saturate(1.4) hue-rotate(12deg); }
+}
+
+@media (max-width: 900px) {
+  .vp-project-home {
+    .vp-hero-info-wrapper.hero-fullscreen::before {
+      background: linear-gradient(to top, var(--vp-c-bg), rgb(var(--sky-wash) / 0.92) 22%, rgb(var(--sky-wash) / 0.78) 44%, transparent 76%);
+    }
+    .vp-hero-info-wrapper .vp-hero-mask { background-position: right 52%; }
+    .vp-hero-info-wrapper .vp-hero-info {
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+      padding: 26px 16px 76px;
+    }
+    .vp-hero-info .vp-hero-image {
+      width: 72vw;
+      height: clamp(145px, 34svh, 310px);
+    }
+    .vp-hero-info .vp-hero-infos { flex: none; text-align: center; }
+    .vp-hero-infos #main-title { font-size: clamp(2.25rem, 10vw, 3.8rem); }
+    .vp-hero-infos #main-description { margin: 1rem auto 1.5rem; font-size: 1rem; }
+    .vp-hero-infos .vp-hero-actions { justify-content: center; gap: 8px; }
+    .vp-hero-actions .vp-hero-action { padding-inline: 12px; min-height: 46px; font-size: 0.9rem; }
+  }
+}
+
+@media (max-width: 360px) {
+  .vp-project-home .vp-hero-actions .vp-hero-action { padding-inline: 9px; }
+  .vp-project-home .vp-hero-action img { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.dark .vp-project-home .vp-hero-image.dark { display: none !important; }
+  html.dark .vp-project-home .vp-hero-image.light { display: block !important; }
+  .vp-project-home .vp-hero-info-wrapper :is(.vp-hero-slide-down-button, .vp-hero-slide-down-button *, .vp-hero-image, .vp-hero-action, #main-title, #main-description) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

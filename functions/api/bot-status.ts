@@ -7,6 +7,7 @@
 
 import { tokenMatches } from "../_shared/auth";
 import type { D1Database } from "../_shared/d1";
+import { historySchema, readHistory, saveMinute } from '../_shared/status-history';
 
 // 上报间隔 60 秒，容 2 次丢包；超过该时长未收到上报即视为「状态未知」
 const STALE_SECONDS = 120;
@@ -24,6 +25,7 @@ const SOURCES = new Set<string>([ACCOUNT_SOURCE, SERVICE_SOURCE]);
 const HARDWARE_KEYS = [
   "cpuTemp",
   "cpuLoad",
+  "memoryLoad",
   "cpuPower",
   "gpuTemp",
   "uptime",
@@ -73,6 +75,13 @@ interface StatusContext {
 }
 
 let schemaReady = false;
+let historyReady = false;
+
+async function ensureHistory(db: D1Database) {
+  if (historyReady) return;
+  await db.prepare(historySchema).run();
+  historyReady = true;
+}
 
 async function ensureSchema(db: StatusEnv["DB"]): Promise<void> {
   if (schemaReady) return;
@@ -101,7 +110,9 @@ function toHardwareMetrics(value: unknown): HardwareMetrics | null {
   const metrics: HardwareMetrics = {};
   for (const key of HARDWARE_KEYS) {
     const metric = toNumber(record[key]);
-    if (metric !== undefined) metrics[key] = metric;
+    if (metric === undefined) continue;
+    if ((key === 'cpuLoad' || key === 'memoryLoad') && (metric < 0 || metric > 100)) continue;
+    metrics[key] = metric;
   }
   return Object.keys(metrics).length > 0 ? metrics : null;
 }
@@ -174,10 +185,10 @@ function toEntries(
 
 async function readSnapshot(db: StatusEnv["DB"], source: string): Promise<StatusSnapshot> {
   const { results } = await db
-    .prepare("SELECT payload FROM bot_status WHERE id = ?")
+    .prepare("SELECT payload, updated_at FROM bot_status WHERE id = ?")
     .bind(source)
-    .all<{ payload: string }>();
-  return parseSnapshot(results?.[0]?.payload, 0);
+    .all<{ payload: string; updated_at: number }>();
+  return parseSnapshot(results?.[0]?.payload, results?.[0]?.updated_at ?? 0);
 }
 
 async function readSnapshots(db: StatusEnv["DB"]): Promise<Record<string, StatusSnapshot>> {
@@ -238,7 +249,7 @@ export const onRequestPost = async (context: StatusContext) => {
     const previous = await readSnapshot(env.DB, source);
     const payload: Omit<StatusSnapshot, "updatedAt"> = {
       accounts: toEntries(body.accounts, "qq", now, previous.accounts),
-      services: toEntries(body.services, "id", now, previous.services),
+      services: toEntries(body.services, "id", now, now - previous.updatedAt > STALE_SECONDS ? {} : previous.services),
       hardware: toHardwareMetrics(body.hardware),
     };
 
@@ -248,6 +259,14 @@ export const onRequestPost = async (context: StatusContext) => {
       .bind(source, JSON.stringify(payload), now)
       .run();
 
+    if (source === SERVICE_SOURCE) {
+      try {
+        await ensureHistory(env.DB);
+        await saveMinute(env.DB, now, payload.services, payload.hardware);
+      } catch {
+        console.warn('状态快照已更新，但未能写入分钟历史');
+      }
+    }
     return jsonResponse({
       success: true,
       source,
@@ -261,6 +280,14 @@ export const onRequestPost = async (context: StatusContext) => {
 
 export const onRequestGet = async (context: StatusContext) => {
   const { env } = context;
+  if (new URL(context.request.url).searchParams.get('history') === '24h') {
+    try {
+      await ensureHistory(env.DB);
+      return jsonResponse(await readHistory(env.DB, Math.floor(Date.now() / 1000)), 200, 'public, max-age=60');
+    } catch {
+      return jsonResponse({ error: '历史记录读取失败' }, 500);
+    }
+  }
 
   let snapshots: Record<string, StatusSnapshot>;
   try {

@@ -36,6 +36,10 @@ export function setupPawTrail(): () => void {
   let primed = false;
 
   const onMouseMove = (event: MouseEvent): void => {
+    if (event.target instanceof Element && event.target.closest('[vp-content], .vp-navbar, .vp-sidebar, [aria-modal=true]')) {
+      primed = false;
+      return;
+    }
     const moveX = event.clientX - lastX;
     const moveY = event.clientY - lastY;
     const first = !primed;

@@ -11,8 +11,10 @@ export function copyText(text: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const btn = document.createElement("div");
     btn.style.display = "none";
-    document.body.appendChild(btn);
-    const cli = new ClipboardJS(btn, { text: () => text });
+    // 原生模态框打开时，框外的临时文本域无法被选中。
+    const container = document.querySelector<HTMLElement>('dialog[open]') ?? document.body;
+    container.appendChild(btn);
+    const cli = new ClipboardJS(btn, { container, text: () => text });
     cli.on("success", () => {
       cli.destroy();
       btn.remove();
@@ -34,6 +36,7 @@ export function showTip(contentText: string): void {
   if (!list) {
     list = document.createElement("div");
     list.className = "alert-list";
+    list.setAttribute("role", "status");
     document.body.appendChild(list);
   }
   const tip = document.createElement("div");
@@ -47,6 +50,6 @@ export function showTip(contentText: string): void {
   paragraph.textContent = contentText;
   content.appendChild(paragraph);
   tip.append(title, content);
-  list.appendChild(tip);
+  list.replaceChildren(tip);
   scheduleToastDismiss(tip, "v-notification__leave", TIP_TIME, TIP_LEAVE_MS);
 }

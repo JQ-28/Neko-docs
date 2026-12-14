@@ -1,4 +1,11 @@
 @use "sass:color";
+@use "sass:list";
+@use "./config" as site;
+@use "./reading";
+@use "./hero";
+@use "./details";
+@use "./chat";
+@use "./editorial";
 
 // Neko 聊天界面样式 - 可爱风格
 :root {
@@ -10,30 +17,6 @@
 // 只用 clip 不用 hidden，它不建立滚动容器，纵向滚动和 fixed 定位都不受影响
 #app {
   overflow-x: clip;
-}
-
-// 首页 hero 的高度主题写死成「一屏」（height: calc(100vh - 导航栏)），窗口一矮，
-// hero 的内容（大图 + 标题 + 按钮）就比这一屏还高，flex 居中的结果是两头溢出 ——
-// 下面那半正好压在「此刻的小站」上，而 hero 那层带 z-index，会把卡片的点击全接走
-// （表现就是「卡片点不动」）。改成「至少一屏」：内容矮时几何完全不变，内容高时
-// 它就跟内容一起长，下面那块自然被推到它下边去
-.vp-project-home .vp-hero-info-wrapper.fullscreen {
-  height: auto !important;
-  min-height: calc(100vh - var(--navbar-height));
-}
-
-// 矮窗口里 hero 的大图（最多 18rem）本身就吃掉大半屏，把剩下的还一点给下面：
-// 图缩一档、按钮那块上下留白收一收，卡片离首屏近一点
-@media (max-height: 680px) {
-  .vp-project-home .vp-hero-image {
-    max-height: 11rem;
-    margin-block: 0.5rem;
-  }
-
-  .vp-project-home .vp-hero-actions,
-  .vp-project-home #main-description {
-    margin-block: 0.9rem;
-  }
 }
 
 // ===== 首页上任何元素都能当落点 =====
@@ -721,25 +704,15 @@ html.dark .sw-update-popup:hover {
 }
 
 // 主题色选择器：hope 会把 $theme-colors 按明度归一化后再应用，浅色样本需展示真实生效色
-// nth-child(2) 对应 $theme-colors 的第 1 项（#fcdfff）；
-// nth-child(3) 对应第 2 项，但下面写死的 #e6f8ff 是旧调色板里的第二项，
-// config.scss 里现在的第 2 项已经是 #ffb7c5（#e6f8ff 已不在调色板内）—— 要不要跟着改需确认，改了会换外观
-.vp-theme-color-picker li:nth-child(2) span {
-  background: color.change(#fcdfff, $lightness: 45%) !important;
-}
-
-.vp-theme-color-picker li:nth-child(3) span {
-  background: color.change(#e6f8ff, $lightness: 45%) !important;
-}
-
-html.dark .vp-theme-color-picker li:nth-child(2) span,
-[data-theme="dark"] .vp-theme-color-picker li:nth-child(2) span {
-  background: color.change(#fcdfff, $lightness: 47.5%) !important;
-}
-
-html.dark .vp-theme-color-picker li:nth-child(3) span,
-[data-theme="dark"] .vp-theme-color-picker li:nth-child(3) span {
-  background: color.change(#e6f8ff, $lightness: 47.5%) !important;
+@for $i from 1 through 2 {
+  $sample: list.nth(site.$theme-colors, $i);
+  .vp-theme-color-picker li:nth-child(#{$i + 1}) span {
+    background: color.change($sample, $lightness: 45%) !important;
+  }
+  html.dark .vp-theme-color-picker li:nth-child(#{$i + 1}) span,
+  [data-theme="dark"] .vp-theme-color-picker li:nth-child(#{$i + 1}) span {
+    background: color.change($sample, $lightness: 47.5%) !important;
+  }
 }
 
 // 彩蛋提示：底部居中、层级高于搜索模态，避免被搜索面板盖住
@@ -760,13 +733,15 @@ html.dark .vp-theme-color-picker li:nth-child(3) span,
   display: flex;
   align-items: center;
   gap: 10px;
+  width: max-content;
+  box-sizing: border-box;
   max-width: min(420px, calc(100vw - 32px));
   padding: 10px 16px;
   border: 1px solid color-mix(in srgb, #ff9ed5 70%, transparent);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.96);
   box-shadow: 0 12px 28px color-mix(in srgb, var(--vp-c-accent, #096dd9) 18%, transparent);
-  animation: neko-egg-tip-in 0.36s var(--ease-out, ease-out);
+  animation: neko-egg-tip-in 0.46s var(--ease-out, ease-out);
   transition: opacity 0.3s, transform 0.3s;
 
   &.is-leaving {
@@ -781,8 +756,8 @@ html.dark .vp-theme-color-picker li:nth-child(3) span,
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
-  color: #fff;
-  background: linear-gradient(120deg, #ff9ed5, #7fb0ff);
+  color: #22294a;
+  background: var(--neko-gradient);
 }
 
 .neko-egg-tip-text {
@@ -792,10 +767,9 @@ html.dark .vp-theme-color-picker li:nth-child(3) span,
 }
 
 @keyframes neko-egg-tip-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
+  from { opacity: 0; transform: translateY(16px) rotate(-4deg) scale(.88); }
+  58% { opacity: 1; transform: translateY(-2px) rotate(1deg) scale(1.03); }
+  to { transform: none; }
 }
 
 html.dark .neko-egg-tip {
@@ -1118,45 +1092,12 @@ html.dark .neko-update-card {
   }
 }
 
-// ===== 装饰动效：卡片倾斜 / 萤火虫 / 复制迸射 / 爪印轨迹 / 打字机 =====
+// ===== 装饰动效：萤火虫 / 复制迸射 / 爪印轨迹 / 打字机 =====
 
 // 猫爪形状，只取造型，颜色一律由 background-color 决定
 $neko-paw-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cellipse cx='12' cy='16.4' rx='5.1' ry='4.3'/%3E%3Ccircle cx='5.7' cy='9.6' r='2.6'/%3E%3Ccircle cx='10.4' cy='5.8' r='2.5'/%3E%3Ccircle cx='15.6' cy='5.8' r='2.5'/%3E%3Ccircle cx='20.3' cy='9.6' r='2.6'/%3E%3C/svg%3E");
 
-// 指令卡倾斜：--tilt-x / --tilt-y 由 motion-tilt.ts 按指针位置写入。
-// 不设 transition，倾斜直接跟手，否则会拖出黏滞感。
-.cheatsheet-card {
-  transform: perspective(720px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-}
-
-// 高光跟着指针走，覆盖在卡片内容之上但完全不拦指针
-.cheatsheet-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  border-radius: inherit;
-  background: radial-gradient(
-    circle at var(--glare-x, 50%) var(--glare-y, 50%),
-    rgba(255, 255, 255, 0.3),
-    transparent 55%
-  );
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s var(--ease-out);
-}
-
-.cheatsheet-card.is-tilting::after {
-  opacity: 1;
-}
-
-html.dark .cheatsheet-card::after {
-  background: radial-gradient(
-    circle at var(--glare-x, 50%) var(--glare-y, 50%),
-    rgba(255, 255, 255, 0.14),
-    transparent 55%
-  );
-}
+:root { --neko-paw-mask: #{$neko-paw-mask}; }
 
 // 深色模式萤火虫：浅色模式下整块不渲染
 .neko-firefly-field {
@@ -1168,7 +1109,7 @@ html.dark .cheatsheet-card::after {
   pointer-events: none;
 }
 
-html.dark .neko-firefly-field {
+html.dark body:has(.vp-project-home) .neko-firefly-field {
   display: block;
 }
 
@@ -1268,56 +1209,18 @@ html.dark .neko-firefly-field {
   }
 }
 
-// 首页副标题打字机光标
-.neko-typing::after {
-  content: "";
-  display: inline-block;
-  width: 2px;
-  height: 1em;
-  margin-left: 3px;
-  background: currentcolor;
-  vertical-align: -0.12em;
-  animation: neko-typing-caret 1s steps(1) infinite;
-}
-
-@keyframes neko-typing-caret {
-  0%,
-  50% {
-    opacity: 1;
-  }
-
-  51%,
-  100% {
-    opacity: 0;
-  }
-}
-
 // 脚本侧已在减少动效时不再挂载，这里再兜一层，避免样式单独生效
 @media (prefers-reduced-motion: reduce) {
-  .cheatsheet-card {
+  html { scroll-behavior: auto !important; }
+  .v-notification__group, .v-notification__group.v-notification__leave {
+    animation: none;
     transform: none;
+    transition: none;
   }
 
-  .cheatsheet-card::after,
-  .neko-firefly-field,
+  html.dark body:has(.vp-project-home) .neko-firefly-field,
   .neko-burst,
   .neko-paw {
     display: none;
-  }
-
-  .neko-typing::after {
-    animation: none;
-  }
-}
-
-// 首页功能卡与在线卡共用的浮动：与指令速查页的指令卡同款，轻微上下漂
-@keyframes neko-card-float {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-
-  50% {
-    translate: 0 -5px;
   }
 }

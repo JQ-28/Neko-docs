@@ -4,9 +4,13 @@ export function scheduleToastDismiss(
   leaveClass: string,
   visibleMs: number,
   leaveMs: number,
+  onDismiss?: () => void,
 ): void {
   window.setTimeout(() => {
     card.classList.add(leaveClass);
-    window.setTimeout(() => card.remove(), leaveMs);
+    window.setTimeout(() => {
+      card.remove();
+      onDismiss?.();
+    }, leaveMs);
   }, visibleMs);
 }

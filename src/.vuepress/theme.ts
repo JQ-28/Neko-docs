@@ -13,9 +13,9 @@ export default hopeTheme({
 
   favicon: "/assets/image/neko.webp",
 
-  logo: "https://assets.nekodayo.top/nekodocs/image/neko.webp",
+  logo: "/assets/image/neko.webp",
 
-  logoDark: "https://assets.nekodayo.top/nekodocs/image/nekosleep.webp",
+  logoDark: "/assets/image/nekosleep.webp",
 
   docsDir: "src",
 
@@ -141,11 +141,10 @@ export default hopeTheme({
       appendBase: true,
       update: "disable",
       generateSWConfig: {
-        globIgnores: [
-          "index.html",
-          "404.html",
-          "prescript-terminal/**",
-        ],
+        // 只预缓存速查 HTML，Workbox 的 cleanURLs 同时匹配无扩展名的入口。
+        globPatterns: ['**/*.{js,css,svg,woff2}', 'zhiling/cheatsheet.html', 'assets/image/{neko,nekosleep,neko17,neko30}.webp', 'assets/image/neko11.jpg', 'assets/image/neko30.png'],
+        globIgnores: ['prescript-terminal/**'],
+        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^q$/],
         navigateFallback: null,
       },
       apple: {
