@@ -1,10 +1,12 @@
 <template>
   <ClientOnly>
-    <div ref="panel" class="neko-mask" :class="{ open }" :inert="!open" role="dialog" aria-modal="true" aria-label="问问neko" @click.self="close">
-      <div class="neko-modal neko-conversation">
-        <div class="neko-modal-head chat-heading">
-          <span class="chat-portrait" aria-hidden="true"></span>
-          <h2 class="chat-title">问问neko</h2>
+    <div class="neko-mask" :class="{ open }" @click.self="close">
+      <div class="neko-modal" role="dialog" aria-modal="true" aria-label="问问neko">
+        <div class="neko-modal-head">
+          <div class="neko-head-ico" aria-hidden="true">
+            <img src="/assets/image/neko.webp" alt="" />
+          </div>
+          <h2>问问neko</h2>
           <button
             v-if="messages.length > 1"
             type="button"
@@ -23,7 +25,7 @@
               />
             </svg>
           </button>
-          <button type="button" class="neko-head-btn" aria-label="关闭" title="关闭" @click="close">
+          <button type="button" class="neko-head-btn" title="关闭" @click="close">
             <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path
                 fill="none"
@@ -37,20 +39,27 @@
           </button>
         </div>
 
-        <div class="neko-chat-wrap chat-board">
-          <div ref="chatEl" class="neko-chat chat-scroll" role="log" aria-label="聊天记录" @scroll="onScroll">
+        <div class="neko-chat-wrap">
+          <div ref="chatEl" class="neko-chat" @scroll="onScroll">
             <TransitionGroup name="neko-msg">
             <div
               v-for="(message, index) in messages"
               :key="message.id"
-              class="neko-msg chat-row"
+              class="neko-msg"
               :class="message.role"
+              :data-time="message.time"
               :style="{ '--i': Math.min(index, LEAVE_MAX) }"
             >
-              <div class="neko-avatar chat-avatar" :class="message.role" aria-hidden="true"></div>
-              <div class="neko-bubble chat-bubble" :class="{ wide: !!message.results?.length }">
-                <span v-if="message.text" class="neko-text">{{ message.text }}</span>
-                <template v-if="message.role === 'neko'">
+              <template v-if="message.role === 'user'">
+                <div class="neko-bubble">
+                  <span class="neko-text">{{ message.text }}</span>
+                </div>
+                <div class="neko-avatar user" aria-hidden="true"></div>
+              </template>
+              <template v-else>
+                <div class="neko-avatar neko" aria-hidden="true"></div>
+                <div class="neko-bubble" :class="{ wide: !!message.results?.length }">
+                  <span v-if="message.text" class="neko-text">{{ message.text }}</span>
                   <div v-if="message.results?.length" class="neko-cards">
                     <div
                       v-for="(item, index) in message.results"
@@ -91,19 +100,30 @@
                   >
                     去指令速查页看看
                   </a>
-                  <QQImage v-if="message.emote" class="neko-emote" inline :src="emoteUrl(message.emote)" alt="表情" />
-                  <QQImage v-if="message.image" class="bababoi-img" inline :src="message.image" alt="图片" />
-                </template>
-              </div>
-              <time v-if="message.time" class="chat-stamp" :datetime="message.time">{{ message.time }}</time>
+                  <img
+                    v-if="message.emote"
+                    class="neko-emote"
+                    :src="emoteUrl(message.emote)"
+                    alt=""
+                    loading="lazy"
+                  />
+                  <img
+                    v-if="message.image"
+                    class="bababoi-img"
+                    :src="message.image"
+                    alt=""
+                    loading="lazy"
+                  />
+                </div>
+              </template>
             </div>
 
             </TransitionGroup>
 
-            <div v-if="typing" class="neko-msg neko typing chat-row">
-              <div class="neko-avatar neko chat-avatar" aria-hidden="true"></div>
-              <div class="neko-bubble chat-bubble chat-typing" role="status">
-                正在输入<span class="chat-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <div v-if="typing" class="neko-msg neko typing">
+              <div class="neko-avatar neko" aria-hidden="true"></div>
+              <div class="neko-bubble typing-bubble">
+                <span></span><span></span><span></span>
               </div>
             </div>
           </div>
@@ -129,10 +149,9 @@
           </button>
         </div>
 
-        <div class="neko-panel chat-composer">
+        <div class="neko-panel">
           <input
             ref="inputEl"
-            aria-label="给 neko 发送消息"
             v-model="query"
             type="text"
             placeholder="例如：想查今天运势、怎么联机求生之路、帮我找首歌…"
@@ -141,13 +160,13 @@
             @keydown.enter="submit"
             @keydown.esc="close"
           />
-          <button type="button" class="neko-act chat-send" :disabled="typing" @click="submit">发送</button>
+          <button type="button" class="neko-act" :disabled="typing" @click="submit">发送</button>
         </div>
 
-        <div class="neko-qq-footer chat-tools" @keydown.enter.prevent="activateTool" @keydown.space.prevent="activateTool">
+        <div class="neko-qq-footer">
           <div
             title="语音输入"
-            role="button" tabindex="0"
+            role="button"
             :aria-label="listening ? '正在聆听，点按结束' : '语音输入'"
             :class="{ 'is-listening': listening }"
             @click="startVoice"
@@ -159,7 +178,7 @@
               />
             </svg>
           </div>
-          <div title="以图搜源" role="button" tabindex="0" aria-label="以图搜源" @click="go('/zhiling/shiyong/imgS')">
+          <div title="以图搜源" role="button" aria-label="以图搜源" @click="go('/zhiling/shiyong/imgS')">
             <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
               <path
                 fill="currentColor"
@@ -167,7 +186,7 @@
               />
             </svg>
           </div>
-          <div title="图片背景消除" role="button" tabindex="0" aria-label="图片背景消除" @click="go('/zhiling/shiyong/imga')">
+          <div title="图片背景消除" role="button" aria-label="图片背景消除" @click="go('/zhiling/shiyong/imga')">
             <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
               <path
                 fill="currentColor"
@@ -175,7 +194,7 @@
               />
             </svg>
           </div>
-          <div title="在线运行代码" role="button" tabindex="0" aria-label="在线运行代码" @click="go('/zhiling/shiyong/code')">
+          <div title="在线运行代码" role="button" aria-label="在线运行代码" @click="go('/zhiling/shiyong/code')">
             <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
               <path
                 fill="currentColor"
@@ -183,7 +202,7 @@
               />
             </svg>
           </div>
-          <div title="表情包制作" role="button" tabindex="0" aria-label="表情包制作" @click="go('/zhiling/yule/bqbmaker')">
+          <div title="表情包制作" role="button" aria-label="表情包制作" @click="go('/zhiling/yule/bqbmaker')">
             <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
               <path
                 fill="currentColor"
@@ -191,7 +210,7 @@
               />
             </svg>
           </div>
-          <div title="更多功能" role="button" tabindex="0" aria-label="更多功能" @click="openTools">
+          <div title="更多功能" role="button" aria-label="更多功能" @click="openTools">
             <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
               <path
                 fill="currentColor"
@@ -238,12 +257,9 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
-import QQImage from "./qq/QQImage.vue";
 import { commandCategories, hintFor } from "../../../functions/_shared/command-catalog";
 import { copyText, showTip } from "./shared/copy-utils";
 import { markEgg } from "./eggs/egg-utils";
-import { eggPanelOpen } from "./eggs/egg-state";
-import { useModalFocus } from "./shared/modal-focus";
 import {
   BABABOI_LINES,
   BABABOI_TEST,
@@ -304,8 +320,6 @@ function emoteUrl(id: string): string {
 }
 
 const open = ref(false);
-const panel = ref<HTMLElement | null>(null);
-useModalFocus(open, panel);
 const query = ref("");
 const messages = ref<ChatMessage[]>([]);
 const typing = ref(false);
@@ -546,12 +560,6 @@ async function submit(): Promise<void> {
   typing.value = true;
   nextTick(scrollToBottom);
 
-  if (!navigator.onLine) {
-    const results = localMatch(raw);
-    typing.value = false;
-    pushMessage({ role: 'neko', text: results.length ? '离线时也能查到这些指令。' : '本地目录没有匹配项，换个关键词试试。', results, fallback: !results.length });
-    return;
-  }
   const controller = new AbortController();
   routeAbort = controller;
   // 后端长时间不回包时主动断开，否则 typing 卡住会让发送键一直禁用
@@ -606,10 +614,6 @@ function copy(command: string): void {
 function go(link: string): void {
   close();
   nextTick(() => router.push(link));
-}
-
-function activateTool(event: KeyboardEvent): void {
-  if (!event.repeat && event.target instanceof HTMLElement) event.target.click();
 }
 
 function openTools(): void {
@@ -1003,7 +1007,6 @@ function clearChat(): void {
 }
 
 function openRouter(): void {
-  if (eggPanelOpen.value) return;
   if (open.value) {
     inputEl.value?.focus();
     return;
@@ -1065,12 +1068,12 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .neko-mask {
-  --card: var(--neko-card);
-  --sub: var(--neko-muted);
-  --line: var(--neko-edge);
-  --brand: var(--neko-focus);
-  --brand-light: var(--neko-focus);
-  --bg-soft: var(--neko-surface);
+  --card: var(--vp-c-bg, #fff);
+  --sub: var(--vp-c-text-mute, #7a8699);
+  --line: var(--vp-c-border, #e6ebf1);
+  --brand: var(--vp-c-accent, #096dd9);
+  --brand-light: var(--vp-c-accent-hover, #2196f3);
+  --bg-soft: var(--vp-c-bg-soft, #f4f8fd);
   --shadow-hover: 0 8px 24px rgba(9, 109, 217, 0.16);
   display: flex;
   position: fixed;
@@ -1092,26 +1095,75 @@ onBeforeUnmount(() => {
 }
 
 .neko-modal {
+  width: 100%;
+  max-width: 600px;
   max-height: 86vh;
   max-height: 86dvh;
+  overflow-y: auto;
+  background: var(--card);
+  border: 2px solid #f9bdeb;
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(249, 189, 235, 0.3);
+  opacity: 0;
+  transform: scale(0.92) translateY(10px);
+  transition: opacity 0.2s var(--ease-out), transform 0.28s var(--ease-out);
 }
 
-.neko-chat-wrap {
+.neko-mask.open .neko-modal {
+  opacity: 1;
+  transform: none;
+  animation: modal-pop 0.28s var(--ease-out);
+}
+
+@keyframes modal-pop {
+  0% {
+    transform: scale(0.92) translateY(10px);
+  }
+  70% {
+    transform: scale(1.015) translateY(-2px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.neko-modal-head {
   display: flex;
-  flex-direction: column;
-  min-height: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 20px;
+  background: linear-gradient(135deg, #f9bdeb 0%, #c5d8f8 100%);
 }
 
-.neko-chat {
-  flex: 1 1 auto;
-  min-height: 0;
-  max-height: 52vh;
-  max-height: 52dvh;
+.neko-modal-head h2 {
+  margin: 0 auto 0 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 19px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 1px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .neko-mask:not(.open) .neko-modal { transform: translateY(8px); }
-  .neko-modal { transition: transform 0.2s var(--ease-out); }
+.neko-head-ico {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.neko-head-ico img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .neko-head-btn {
@@ -1119,14 +1171,16 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 8px;
   background: transparent;
-  color: inherit;
+  color: #fff;
   cursor: pointer;
+  opacity: 0.85;
+  transition: opacity 0.25s, background 0.25s;
 }
 
 .neko-head-btn svg {
@@ -1135,8 +1189,35 @@ onBeforeUnmount(() => {
 }
 
 .neko-head-btn:hover {
-  background: var(--neko-shine);
-  color: var(--neko-focus);
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.neko-chat-wrap {
+  position: relative;
+}
+
+.neko-chat-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: url("/assets/image/neko17.webp") 50% center / cover no-repeat;
+  filter: blur(6px);
+  opacity: 0.3;
+}
+
+.neko-chat {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 200px;
+  max-height: 46vh;
+  padding: 20px;
+  overflow-y: auto;
+  color: #333;
 }
 
 .neko-to-bottom {
@@ -1172,7 +1253,33 @@ onBeforeUnmount(() => {
   height: 18px;
 }
 
+.neko-msg {
+  position: relative;
+  display: flex;
+  animation: msg-in 0.18s var(--ease-out) both;
+}
+
+.neko-msg.user {
+  justify-content: flex-end;
+}
+
+.neko-msg.neko {
+  animation-delay: 0.25s;
+}
+
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .neko-msg-leave-active {
+  animation: none;
   transition: opacity 0.22s var(--ease-out), transform 0.22s var(--ease-out);
   transition-delay: calc(var(--i, 0) * 26ms);
 }
@@ -1182,19 +1289,164 @@ onBeforeUnmount(() => {
   transform: translateY(-6px) scale(0.9);
 }
 
+.neko-avatar {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  margin: 0 10px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background-color: #f0e6f6;
+  background-position: 50% center;
+  background-size: cover;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  animation: avatar-pop 0.25s var(--ease-out) both;
+}
+
+.neko-avatar.neko {
+  background-image: url("/assets/image/neko.webp");
+}
+
+.neko-avatar.user {
+  background-image: url("/assets/image/neko11.jpg");
+}
+
+@keyframes avatar-pop {
+  0% {
+    transform: scale(0.5);
+  }
+  70% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.neko-bubble {
+  position: relative;
+  max-width: 65%;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: #fff;
+  color: #000;
+  font-size: 13.5px;
+  line-height: 1.6;
+  word-break: break-word;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+}
+
+.neko-bubble.wide {
+  max-width: 82%;
+}
+
 .neko-text {
   white-space: pre-wrap;
 }
 
-.neko-text + .cp-btn {
-  display: flex;
-  width: fit-content;
+.neko-emote {
+  display: block;
+  width: 120px;
+  height: auto;
   margin-top: 8px;
+  border-radius: 8px;
 }
 
-.neko-emote { --chat-image-width: 120px; }
-.bababoi-img { --chat-image-width: 160px; }
-.neko-text + .neko-emote { margin-top: 8px; }
+.bababoi-img {
+  display: block;
+  width: 160px;
+  height: auto;
+  margin-top: 6px;
+  border-radius: 8px;
+}
+
+.neko-msg.neko .neko-bubble::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 12px;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 6px 6px 6px 0;
+  border-color: transparent #fff transparent transparent;
+}
+
+.neko-msg.user .neko-bubble::before {
+  content: "";
+  position: absolute;
+  right: -6px;
+  top: 12px;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 6px 0 6px 6px;
+  border-color: transparent transparent transparent #fff;
+}
+
+.typing-bubble {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 14px 16px;
+}
+
+.neko-msg.typing {
+  animation: none;
+}
+
+.typing-bubble span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sub);
+  animation: dot-bounce 1s ease-in-out infinite;
+}
+
+.typing-bubble span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typing-bubble span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes dot-bounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
+}
+
+.neko-msg::after {
+  content: attr(data-time);
+  position: absolute;
+  bottom: -2px;
+  font-size: 10px;
+  color: var(--sub);
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  transition: opacity 0.15s ease-out;
+}
+
+.neko-msg.user::after {
+  right: 54px;
+}
+
+.neko-msg.neko::after {
+  left: 54px;
+}
+
+.neko-msg:hover::after {
+  opacity: 0.7;
+}
 
 .neko-cards {
   display: flex;
@@ -1241,10 +1493,8 @@ onBeforeUnmount(() => {
   background: rgba(127, 176, 255, 0.18);
   color: var(--brand);
   font-family: inherit;
-  font-size: 13px;
-  min-width: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  font-size: 12px;
+  word-break: break-all;
 }
 
 .cp-btn {
@@ -1257,9 +1507,8 @@ onBeforeUnmount(() => {
   background: transparent;
   color: var(--sub);
   font-family: inherit;
-  font-size: 13px;
-  min-height: 34px;
-  line-height: 1.4;
+  font-size: 11px;
+  line-height: 1;
   text-decoration: none;
   cursor: pointer;
   transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.15s var(--ease-out);
@@ -1280,9 +1529,102 @@ onBeforeUnmount(() => {
   transform: scale(0.96);
 }
 
+.neko-panel {
+  display: flex;
+  align-items: center;
+  position: relative;
+  z-index: 2;
+  padding: 5px;
+  background: #fbe4f8;
+}
+
+.neko-panel input {
+  flex: 1;
+  min-width: 0;
+  height: 45px;
+  margin: 0 5px 0 0;
+  padding: 10px;
+  border: 1px solid #3abff8;
+  border-radius: 5px;
+  background: var(--vp-c-bg, #fff);
+  color: var(--vp-c-text, #2c3e50);
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.25s;
+}
+
+.neko-act {
+  flex: none;
+  height: 45px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 5px;
+  background: #3abff8;
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #2da8e0;
+  transition: filter 0.2s, transform 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
+}
+
+.neko-act:hover {
+  filter: brightness(1.1);
+}
+
+.neko-act:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 #2da8e0;
+}
+
+.neko-act:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.neko-qq-footer {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: center;
+  padding: 0.5rem 0;
+  border-top: 1px solid rgba(249, 189, 235, 0.2);
+  background: #f7e4fb;
+  color: #b0a4c0;
+  text-align: center;
+}
+
+.neko-qq-footer > div {
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.neko-qq-footer > div:hover {
+  color: #f9bdeb;
+  transform: scale(1.1);
+}
+
 .neko-qq-footer > div.is-listening {
-  color: #dd3975;
-  background: var(--neko-wash);
+  color: #ff5f8f;
+  animation: neko-voice-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes neko-voice-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+.neko-qq-footer svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: 0 auto;
 }
 
 .neko-voice-hint {
@@ -1400,7 +1742,52 @@ html.dark .neko-voice-ico {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 
-@media (max-width: 780px), (max-height: 480px) {
+html.dark .neko-modal {
+  border-color: #e8d5f8;
+  box-shadow: 0 8px 24px rgba(232, 213, 248, 0.4);
+}
+
+html.dark .neko-modal-head {
+  background: linear-gradient(135deg, #d4a5f5 0%, #9ab8e8 100%);
+}
+
+html.dark .neko-chat-wrap::before {
+  opacity: 0.12;
+}
+
+html.dark .neko-chat {
+  color: #ccc;
+}
+
+html.dark .neko-bubble {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e0e0e0;
+}
+
+html.dark .neko-msg.neko .neko-bubble::before {
+  border-color: transparent rgba(255, 255, 255, 0.1) transparent transparent;
+}
+
+html.dark .neko-msg.user .neko-bubble::before {
+  border-color: transparent transparent transparent rgba(255, 255, 255, 0.1);
+}
+
+html.dark .neko-panel {
+  background: rgba(247, 228, 251, 0.1);
+}
+
+html.dark .neko-panel input {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: #9ab8e8;
+  color: #e0e0e0;
+}
+
+html.dark .neko-qq-footer {
+  background: rgba(247, 228, 251, 0.1);
+  border-top-color: rgba(249, 189, 235, 0.3);
+}
+
+@media (max-width: 780px) {
   .neko-mask {
     padding: 0;
     background: var(--vp-c-bg, #fff);
@@ -1408,22 +1795,62 @@ html.dark .neko-voice-ico {
   }
 
   .neko-modal {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: none;
     height: 100%;
-    max-height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 
-  .neko-chat-wrap { flex: 1; }
-  .neko-chat { max-height: none; }
+  .neko-modal-head {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    flex: none;
+  }
+
+  .neko-chat-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .neko-chat {
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .neko-panel {
+    flex: none;
+  }
+
+  /* iOS Safari 聚焦时会自动放大 font-size < 16px 的输入框，整页跟着被顶大 */
+  .neko-panel input {
+    font-size: 16px;
+  }
+
+  .neko-qq-footer {
+    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .neko-mask,
-  .neko-msg-leave-active,
-  .neko-voice-hint-enter-active,
-  .neko-voice-hint-leave-active,
-  .cp-btn,
-  .neko-to-bottom {
-    transition: none;
+  .neko-modal {
+    transform: none;
+  }
+
+  .neko-mask.open .neko-modal {
+    animation: none;
+  }
+
+  .neko-msg,
+  .neko-avatar {
+    animation: none;
   }
 
   .neko-voice-orb {
@@ -1435,6 +1862,22 @@ html.dark .neko-voice-ico {
     opacity: 0.35;
   }
 
+  .typing-bubble span {
+    animation: none;
+    opacity: 0.6;
+  }
+
+  .neko-head-btn,
+  .neko-to-bottom,
+  .neko-qq-footer > div {
+    transition: none;
+  }
+
+  .neko-qq-footer > div.is-listening {
+    animation: none;
+  }
+
+  .neko-act:active,
   .cp-btn:active {
     transform: none;
   }

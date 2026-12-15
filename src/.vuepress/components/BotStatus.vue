@@ -6,12 +6,11 @@
     aria-live="polite"
   >
     <div class="bot-status-head" :class="`is-${viewState}`">
-      <span v-if="failed || viewState === 'stale' || accountExpired" class="status-portrait" :class="{ disconnected: !failed && accountExpired }" aria-hidden="true"></span>
-      <span v-else class="bot-status-head-dot" aria-hidden="true"></span>
+      <span class="bot-status-head-dot" aria-hidden="true"></span>
       <span class="bot-status-head-text">{{ summaryText }}</span>
       <span class="bot-status-actions">
         <span v-if="updatedText && !failed" class="bot-status-head-time">{{ updatedText }}</span>
-        <button v-if="failed" class="bot-status-retry" :disabled="refreshing" type="button" @click="load()">{{ refreshing ? '正在重试…' : '重试' }}</button>
+        <button v-if="failed" class="bot-status-retry" type="button" @click="load()">重试</button>
         <button
           v-else
           class="bot-status-refresh"
@@ -91,7 +90,6 @@
       </div>
     </section>
 
-    <StatusHistory :services="SERVICES" />
     <section v-if="hardwareTiles.length" class="bot-status-block">
       <h3 class="bot-status-title">
         <span class="bot-status-bar" aria-hidden="true"></span>
@@ -117,7 +115,6 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import StatusHistory from './StatusHistory.vue';
 
 interface StatusEntry {
   online: boolean;
@@ -127,7 +124,7 @@ interface StatusEntry {
   sent: number;
 }
 
-type HardwareKey = "cpuTemp" | "cpuLoad" | "memoryLoad" | "cpuPower" | "gpuTemp" | "uptime" | "processes";
+type HardwareKey = "cpuTemp" | "cpuLoad" | "cpuPower" | "gpuTemp" | "uptime" | "processes";
 
 // 与看门狗上报字段一一对应的硬件读数
 type HardwareMetrics = Partial<Record<HardwareKey, number>>;
@@ -191,7 +188,6 @@ const STATE_TEXT: Record<RowState, string> = {
 const HARDWARE_TILES: { key: HardwareKey; label: string; unit: string; digits: number }[] = [
   { key: "cpuTemp", label: "CPU 温度", unit: "°C", digits: 0 },
   { key: "cpuLoad", label: "CPU 负载", unit: "%", digits: 0 },
-  { key: "memoryLoad", label: "内存占用", unit: "%", digits: 0 },
   { key: "cpuPower", label: "CPU 功耗", unit: "W", digits: 1 },
   { key: "gpuTemp", label: "GPU 温度", unit: "°C", digits: 0 },
   { key: "uptime", label: "系统运行", unit: "", digits: 0 },
@@ -301,7 +297,7 @@ function buildRows(
 ): StatusRow[] {
   const build = (item: InventoryItem, entry: StatusEntry | undefined): StatusRow => {
     // 连接还在但账号没登录成功，说明被腾讯踢下线了，不能算在线
-    const state: RowState = stale || (!showActivity && !entry)
+    const state: RowState = stale
       ? "unknown"
       : !entry?.online
         ? "offline"
@@ -467,15 +463,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.status-portrait {
-  flex: none;
-  width: 68px;
-  aspect-ratio: 1.25;
-  border-radius: 16px;
-  background: url('/assets/image/neko10.jpg') center / cover;
-}
-.status-portrait.disconnected { background-image: url('/assets/image/neko16.png'); }
-.bot-status .bot-status-retry { min-height: 44px; min-width: 60px; }
 .bot-status {
   --accent: var(--vp-c-accent, #096dd9);
   --state-online: #34c759;

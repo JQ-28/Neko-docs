@@ -669,7 +669,6 @@ function stopGlide(): void {
     这儿让它跟卡片一个节奏走完，才是「猫往回跑、镜头一路跟着」 */
 function glidePageTo(top: number, durationMs: number): void {
   stopGlide();
-  if (reduceMotionQuery?.matches) return;
   const from = window.scrollY;
   if (Math.abs(top - from) < 2) return;
   const started = performance.now();
@@ -1171,8 +1170,7 @@ const reduceMotionQuery =
   typeof window === "undefined" ? null : window.matchMedia("(prefers-reduced-motion: reduce)");
 
 function onReduceMotionChange(event: MediaQueryListEvent): void {
-  if (event.matches) stopGlide();
-  else resumeAll();
+  if (!event.matches) resumeAll();
 }
 
 /** 三种「回来了」共用这一个入口：标签页回前台、从 BFCache 回来、系统把「减少动效」关掉。
@@ -1198,7 +1196,7 @@ function watchStage(): void {
 
   stageWatcher = new IntersectionObserver(
     (entries) => {
-      const visible = entries[entries.length - 1].intersectionRatio >= 0.4;
+      const visible = entries.some((entry) => entry.isIntersecting);
       if (visible === stageVisible) return;
       stageVisible = visible;
       syncResting();
@@ -1355,7 +1353,6 @@ function scheduleVisitor(): void {
 
 /** 隔壁有窗口时一起演同一段，算「猫界齐舞」；标题那行还负责说清邻居在哪边 */
 const stageNote = computed(() => {
-  if (!mounted.value) return "";
   if (peerHint.value) return peerHint.value;
 
   const count = liveCards.value.length;
@@ -1958,7 +1955,6 @@ function lingerAfterDrop(cardId: string, line: string): void {
   const lift = drag?.touch ? DRAG_LIFT_PX : 0;
   dropLingerHomeTop = box.top + window.scrollY - (drag?.shiftY ?? 0) + lift;
   syncBubbleSide(slot, box.top);
-  const releaseScroll = window.scrollY;
   dropLingerTimer = window.setTimeout(() => {
     const lingering = dropLingerCardId;
     dropLingerTimer = 0;
@@ -1967,9 +1963,7 @@ function lingerAfterDrop(cardId: string, line: string): void {
     // 看起来就是猫自己跑回家、镜头一路跟着它。落在视口上方三分之一处，
     // 卡片上面那句话气泡也一起进画面
     const home = Math.max(0, dropLingerHomeTop - window.innerHeight * 0.32);
-    if (Math.abs(window.scrollY - releaseScroll) < 2 && Math.abs(window.scrollY - home) > 24) {
-      glidePageTo(home, RESTORE_TRANSITION_MS);
-    }
+    if (Math.abs(window.scrollY - home) > 24) glidePageTo(home, RESTORE_TRANSITION_MS);
     restoreCard(lingering);
   }, speechLingerMs(line) + DROP_LINGER_EXTRA_MS);
 }
@@ -2518,7 +2512,6 @@ onMounted(() => {
   syncResting();
   document.addEventListener("visibilitychange", onVisibilityChange);
   window.addEventListener("pageshow", onPageShow);
-  window.addEventListener("wheel", stopGlide, { passive: true });
   reduceMotionQuery?.addEventListener("change", onReduceMotionChange);
 
   // 静态模式到这儿就够了：演出、说话、歪头、串门这些排期一个都不排
@@ -2604,7 +2597,6 @@ onBeforeUnmount(() => {
   peerLink.stop();
   document.removeEventListener("visibilitychange", onVisibilityChange);
   window.removeEventListener("pageshow", onPageShow);
-  window.removeEventListener("wheel", stopGlide);
   reduceMotionQuery?.removeEventListener("change", onReduceMotionChange);
   stageWatcher?.disconnect();
   window.clearInterval(moodTimer);

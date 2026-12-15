@@ -2,6 +2,7 @@
 
 /** 所有复制入口 */
 const BURST_SELECTOR = [
+  ".cheatsheet-cmd",
   ".home-feat-cmd",
   ".v-copy-code-btn",
   ".command-copy-btn",

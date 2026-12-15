@@ -1,24 +1,20 @@
 <template>
-  <div class="command-copy-card" data-miao-skip>
-    <span class="copy-label"><TreatPixel name="fish" :size="24" />{{ template ? '指令模板' : '常用指令' }}</span>
+  <div class="command-copy-card">
+    <span class="command-copy-label">群内发送</span>
     <code class="command-copy-text">{{ command }}</code>
-    <button type="button" class="command-copy-btn" :aria-label="`复制${template ? '模板' : '指令'} ${command}`" @click="copy">
-      {{ template ? '复制模板' : '复制' }}
-    </button>
+    <button type="button" class="command-copy-btn" @click="copy">复制</button>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
-import TreatPixel from "./live/TreatPixel.vue";
 import { copyText, showTip } from "./shared/copy-utils";
 
 const props = defineProps<{ command: string }>();
-const template = computed(() => /<[^>]+>|\[emoji\]/i.test(props.command));
 
 function copy(): void {
-  const message = template.value ? "模板已复制，请替换参数再发送" : "指令已复制";
-  copyText(props.command).then(() => showTip(message)).catch(() => showTip("复制失败"));
+  copyText(props.command)
+    .then(() => showTip("指令已复制"))
+    .catch(() => showTip("复制失败"));
 }
 </script>
 
@@ -26,42 +22,59 @@ function copy(): void {
 .command-copy-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px 10px 16px;
-  margin: 16px 0 24px;
-  border-radius: var(--neko-radius);
-  background: var(--neko-wash);
-  border: 1px solid var(--neko-edge);
-  box-shadow: var(--neko-lift);
-  font-size: 0.875rem;
-  color: var(--neko-muted);
+  gap: 10px;
+  padding: 12px 14px;
+  margin: 16px 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(127, 176, 255, 0.14), rgba(255, 158, 213, 0.14));
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 8px 24px rgba(127, 176, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
 }
-.copy-label { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
-.command-copy-card .command-copy-text {
-  background: none;
-  padding: 0;
+
+.command-copy-label {
+  flex: none;
+  font-size: 12px;
+  color: #7fb0ff;
+  font-weight: 700;
+}
+
+.command-copy-text {
   flex: 1;
-  min-width: 0;
-  font: 600 1rem/1.6 var(--neko-mono);
-  color: var(--vp-c-text);
-  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 700;
+  color: #666;
+  word-break: break-all;
 }
+
 .command-copy-btn {
   flex: none;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--neko-focus);
-  color: var(--vp-c-bg);
-  font: 600 0.875rem var(--neko-body);
+  padding: 5px 14px;
+  border: none;
+  border-radius: 6px;
+  background: linear-gradient(144deg, #ffc0e3, #a8d5ff);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
-  transition: box-shadow var(--neko-fast) var(--ease-out);
+  transition: transform 0.16s var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)), opacity 0.2s;
 }
-.command-copy-btn:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--vp-c-accent) 22%, transparent); }
-@media (max-width: 420px) {
-  .command-copy-card { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
-  .command-copy-text { margin-left: 32px; }
-  .command-copy-btn { grid-area: 1 / 2 / 3; }
+
+.command-copy-btn:hover {
+  opacity: 0.85;
+}
+
+.command-copy-btn:active {
+  transform: scale(0.95);
+}
+
+html.dark .command-copy-card {
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+html.dark .command-copy-text {
+  color: #e6e8ee;
 }
 </style>

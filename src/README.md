@@ -6,12 +6,12 @@ description: 一只免费公益的猫娘 QQ 群机器人，签到、抽卡、查
 heroImage: https://assets.nekodayo.top/nekodocs/image/neko_v2.png
 heroImageDark: https://assets.nekodayo.top/nekodocs/image/nekosleep.gif
 bgImage: https://assets.nekodayo.top/nekodocs/image/bg.webp
-bgImageDark: https://assets.nekodayo.top/nekodocs/image/bg.webp
+bgImageDark: https://assets.nekodayo.top/nekodocs/image/bgdark.webp
 heroFullScreen: true
+bgImageStyle:
+  background-attachment: fixed
 heroText: Neko_dayo~
-tagline: |-
-  一只免费公益的猫娘 QQ 群机器人。
-  签到、抽卡、查数据，也陪你聊天。
+tagline: 一只免费公益的猫娘 QQ 群机器人，签到、抽卡、查数据、陪你聊天都会。
 actions:
   - text: 快速上手
     icon: https://assets.nekodayo.top/nekodocs/image/lightbulb.png

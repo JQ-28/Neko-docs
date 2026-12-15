@@ -1,9 +1,5 @@
-import { defineClientConfig, usePageData, useRouter } from "vuepress/client";
-import NotFound from "./layouts/NotFound.vue";
-import { setupReading } from "./components/motion/reading";
-import { setupPageMotion, setupPointerLight } from "./components/motion/site-motion";
-import { defineAsyncComponent, createApp, onBeforeUnmount, onMounted, watch } from "vue";
-import Layout from "./layouts/Layout.vue";
+import { defineClientConfig, usePageData } from "vuepress/client";
+import { defineAsyncComponent, createApp, nextTick, onBeforeUnmount, onMounted, watch } from "vue";
 import { copyText, showTip } from "./components/shared/copy-utils";
 import NavbarToolsLink from "./components/NavbarToolsLink.vue";
 import CustomOutlook from "./components/CustomOutlook.vue";
@@ -15,7 +11,6 @@ import QQImage from "./components/qq/QQImage.vue";
 
 import CopyCommand from "./components/CopyCommand.vue";
 import CommandRouter from "./components/CommandRouter.vue";
-import SearchExtras from "./components/SearchExtras.vue";
 import AnnouncementPopup from "./components/AnnouncementPopup.vue";
 import CardCourier from "./components/live/CardCourier.vue";
 import EggCollection from "./components/eggs/EggCollection.vue";
@@ -35,6 +30,7 @@ import { SEARCH_MIRROR_EGGS, matchSearchEgg } from "./components/neko-shared-sea
 import { playSearchEggEffect } from "./components/eggs/search-egg-effects";
 import { setupPwaUpdate } from "./components/shared/pwa-update";
 import { applyMiaoTextToPage } from "./components/shared/miao";
+import { setupCardTilt } from "./components/motion/motion-tilt";
 import { setupFirefly } from "./components/motion/motion-firefly";
 import { setupCopyBurst } from "./components/motion/motion-burst";
 import { setupPawTrail } from "./components/motion/motion-cursor";
@@ -42,7 +38,7 @@ import { setupTypingTagline } from "./components/motion/motion-typing";
 
 const COPY_TEXT = "复制代码";
 const TIP_CONTENT = "复制成功";
-const SEARCH_INPUT_CLASS = "slimsearch-input";
+const SEARCH_INPUT_CLASS = "search-pro-input";
 
 function injectCopyButtons(): void {
   document
@@ -64,7 +60,6 @@ function injectCopyButtons(): void {
 }
 
 export default defineClientConfig({
-  layouts: { Layout, NotFound },
   enhance: ({ app }) => {
     app.component("NavbarToolsLink", NavbarToolsLink);
     app.component("CustomOutlook", CustomOutlook);
@@ -83,12 +78,16 @@ export default defineClientConfig({
     app.component("EggCollection", EggCollection);
   },
 
-  rootComponents: [CommandRouter, SearchExtras, EggCollection, CardCourier],
+  rootComponents: [CommandRouter, AnnouncementPopup, EggCollection, CardCourier],
 
   setup() {
     let observer: MutationObserver | null = null;
 
+    let copyApp: ReturnType<typeof createApp> | null = null;
+    let copyHolder: HTMLElement | null = null;
+    let contentObserver: MutationObserver | null = null;
     let themeObserver: MutationObserver | null = null;
+    let activePath = "";
     let themeFlips = 0;
     let lastDark = false;
     let cleanupEggEvents: (() => void) | null = null;
@@ -97,12 +96,6 @@ export default defineClientConfig({
     let miaoHolder: HTMLElement | null = null;
     let cleanupMotions: Array<() => void> = [];
     let cleanupTyping: (() => void) | null = null;
-    let decorations: Array<() => void> = [];
-    function updateDecorations() {
-      decorations.forEach(dispose => dispose());
-      decorations = document.documentElement.dataset.motion === 'quiet' || matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? [] : [setupPointerLight(), setupPawTrail(), setupFirefly(), setupCopyBurst()];
-    }
 
     // DOM 每次变动都全量重扫一遍太费，合并到下一帧统一处理
     function scheduleInjectCopyButtons(): void {
@@ -145,7 +138,28 @@ export default defineClientConfig({
       miaoApp.mount(miaoHolder);
     }
 
-    // SlimSearch 每次开合都会重建搜索框，
+    function mountCommandCard(command: string): void {
+      if (typeof document === "undefined") return;
+      const content = document.querySelector<HTMLElement>(".theme-hope-content");
+      if (!content) return;
+      // 内容容器在路由切换时会被整体重建，只有卡片仍挂在当前容器内才视为已注入
+      if (copyHolder && content.contains(copyHolder)) return;
+      clearCommandCard();
+      copyHolder = document.createElement("div");
+      copyHolder.className = "command-copy-card-root";
+      content.prepend(copyHolder);
+      copyApp = createApp(CopyCommand, { command });
+      copyApp.mount(copyHolder);
+    }
+
+    function clearCommandCard(): void {
+      copyApp?.unmount();
+      copyApp = null;
+      copyHolder?.remove();
+      copyHolder = null;
+    }
+
+    // 搜索框由 vuepress-plugin-search-pro 内部渲染且每次开合都会重建，
     // 故用文档级事件委托监听输入，命中关键词即翻开收集册
     function onSearchInput(event: Event): void {
       const target = event.target;
@@ -159,26 +173,10 @@ export default defineClientConfig({
       SEARCH_MIRROR_EGGS[id]?.forEach((mirrorId) => markEgg(mirrorId));
       playSearchEggEffect(id);
       if (id === "docsEggsSearch") {
-        // 等 SlimSearch 的 input 处理器写完关键词再清空，避免重开时恢复触发词。
-        queueMicrotask(() => {
-          if (!target.isConnected) return;
-          target.value = '';
-          target.dispatchEvent(new Event('input', { bubbles: true }));
-          document.querySelector<HTMLButtonElement>('.slimsearch-close-button')?.click();
-          document.querySelector<HTMLButtonElement>('.slimsearch-button')?.focus({ preventScroll: true });
-          openEggPanel();
-        });
+        // 收起搜索模态，避免两层弹层叠在一起
+        document.querySelector<HTMLButtonElement>(".search-pro-close-button")?.click();
+        openEggPanel();
       }
-    }
-
-    function quickCommands(event: KeyboardEvent) {
-      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.key !== '/') return;
-      if (document.querySelector('dialog[open],.neko-mask.open,.egg-mask,.slimsearch-modal')) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      const input = document.querySelector<HTMLInputElement>('.cheatsheet-input');
-      if (input) input.focus();
-      else void router.push('/zhiling/cheatsheet#find-command');
     }
 
     // 深色/浅色切换由主题内部管理，只观察 html 上的 dark 类翻转来计数
@@ -190,14 +188,28 @@ export default defineClientConfig({
     }
 
     const pageData = usePageData();
-    const router = useRouter();
 
     watch(
       () => pageData.value.path,
       (path) => {
+        const command = pageData.value.frontmatter?.command;
+        activePath = path;
         trackPageVisit(path);
         cleanupTyping?.();
         cleanupTyping = null;
+        contentObserver?.disconnect();
+        contentObserver = null;
+        clearCommandCard();
+        if (typeof command !== "string" || !command) return;
+        if (typeof document === "undefined") return;
+        // 路由切换后页面为异步渲染，.theme-hope-content 会被销毁重建，
+        // 故监听 body 而非该容器本身，待内容就绪或重建后重新注入
+        contentObserver = new MutationObserver(() => {
+          if (pageData.value.path !== activePath) return;
+          mountCommandCard(command);
+        });
+        contentObserver.observe(document.body, { childList: true, subtree: true });
+        nextTick(() => mountCommandCard(command));
       },
       { immediate: true }
     );
@@ -205,24 +217,18 @@ export default defineClientConfig({
     onMounted(() => {
       // 纯装饰动效，各自内部判断设备能力（触屏没有指针轨迹）与减少动效偏好
       cleanupMotions = [
-        setupReading(),
-        setupPageMotion(router),
+        setupPawTrail(),
+        setupFirefly(),
+        setupCopyBurst(),
+        setupCardTilt(),
       ];
-      updateDecorations();
-      window.addEventListener('neko-motion-change', updateDecorations);
-      matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', updateDecorations);
 
       injectCopyButtons();
       mountMiaoToggle();
       mountTypingTagline();
       applyMiaoTextToPage();
-      observer = new MutationObserver((records) => {
-        if (records.some(({ addedNodes }) => Array.from(addedNodes).some(node =>
-          node instanceof Element && !node.matches('.neko-paw, .neko-burst, .neko-firefly-field')
-        ))) scheduleInjectCopyButtons();
-      });
-      const app = document.getElementById("app");
-      if (app) observer.observe(app, { childList: true, subtree: true });
+      observer = new MutationObserver(scheduleInjectCopyButtons);
+      observer.observe(document.body, { childList: true, subtree: true });
 
       onEggUnlocked((id) => {
         const name = EGGS[id];
@@ -231,7 +237,6 @@ export default defineClientConfig({
       initEggs();
       cleanupEggEvents = initEggEvents();
 
-      window.addEventListener('keydown', quickCommands, true);
       document.addEventListener("input", onSearchInput, true);
       setupPwaUpdate();
       lastDark = document.documentElement.classList.contains("dark");
@@ -243,19 +248,17 @@ export default defineClientConfig({
     });
 
     onBeforeUnmount(() => {
-      window.removeEventListener('neko-motion-change', updateDecorations);
-      matchMedia('(prefers-reduced-motion: reduce)').removeEventListener('change', updateDecorations);
-      decorations.forEach(dispose => dispose());
       cleanupMotions.forEach((dispose) => dispose());
       cleanupMotions = [];
       cleanupTyping?.();
       cleanupTyping = null;
       observer?.disconnect();
+      contentObserver?.disconnect();
       themeObserver?.disconnect();
       cleanupEggEvents?.();
-      window.removeEventListener('keydown', quickCommands, true);
       document.removeEventListener("input", onSearchInput, true);
       miaoApp?.unmount();
+      clearCommandCard();
     });
   },
 });

@@ -97,14 +97,7 @@ export function setupPwaUpdate(): void {
   const justReloaded = consumeReloadFlag();
   navigator.serviceWorker
     .getRegistration()
-    .then(async (registration) => {
-      // 插件异步导入注册器，首屏过快时可能已错过 load 事件。
-      if (!registration && !__VUEPRESS_DEV__) {
-        if (document.readyState !== 'complete') {
-          await new Promise<void>(resolve => window.addEventListener('load', () => resolve(), { once: true }));
-        }
-        registration = await navigator.serviceWorker.getRegistration() ?? await navigator.serviceWorker.register('/service-worker.js');
-      }
+    .then((registration) => {
       if (!registration) return;
       if (justReloaded) {
         registration.waiting?.postMessage({ type: "SKIP_WAITING" });
