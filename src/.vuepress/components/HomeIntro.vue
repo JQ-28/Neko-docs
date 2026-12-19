@@ -51,14 +51,16 @@
         <span class="home-intro-bar" aria-hidden="true"></span>
         最近更新
       </h2>
-      <div class="home-recent-list">
+      <div class="home-recent-list" role="list">
         <div
-          v-for="item in recents"
+          role="listitem"
+          v-for="(item, index) in recents"
           :key="item.time + item.message"
           class="home-recent-item"
           data-drop="recent"
         >
-          <span class="home-recent-time">{{ item.time }}</span>
+          <TreatPixel v-if="index === 0" name="fish" :size="26" class="latest-stamp" />
+          <time class="home-recent-time" :datetime="item.time.replace(' ', 'T')">{{ item.time }}</time>
           <span class="home-recent-message">{{ item.message }}</span>
         </div>
       </div>
@@ -99,6 +101,7 @@
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { copyText, showTip } from "./shared/copy-utils";
 import HomeLive from "./live/HomeLive.vue";
+import TreatPixel from "./live/TreatPixel.vue";
 
 interface HomeFeat {
   name: string;
@@ -258,7 +261,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .home-intro {
   --accent: var(--vp-c-accent, #096dd9);
-  margin: 36px 0 8px;
+  margin: 24px 0 8px;
 }
 
 /* ===== 首屏入场：各区块依次淡入上浮，只动 transform/opacity ===== */
@@ -303,6 +306,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 8px;
+  font-family: var(--neko-display);
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: 1px;
@@ -553,21 +557,32 @@ html.dark .home-more {
 }
 
 .home-recent-list {
-  display: grid;
-  gap: 8px;
+  margin-left: 15px;
+  padding-left: 25px;
+  background: linear-gradient(var(--neko-edge) 95%, transparent) left center / 2px 100% no-repeat;
 }
-
 .home-recent-item {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  border-radius: 14px;
-  background: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 8%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  align-items: baseline;
+  gap: 20px;
+  padding: 13px 4px;
 }
+.latest-stamp, .home-recent-item:not(:first-child)::before {
+  position: absolute;
+  left: -24px;
+  top: 24px;
+  transform: translate(-50%, -50%);
+  background-color: var(--vp-c-bg);
+}
+.home-recent-item:not(:first-child)::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: 2px solid var(--neko-edge);
+  border-radius: 50%;
+}
+.home-recent-item:first-child .home-recent-message { font-weight: 650; }
 
 .home-recent-time {
   flex: none;
@@ -581,18 +596,11 @@ html.dark .home-more {
 .home-recent-message {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-html.dark .home-recent-item {
-  background: rgba(44, 44, 44, 0.6);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  font-size: .9rem;
+  font-weight: 500;
+  color: var(--neko-ink);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
 }
 
 html.dark .home-recent-time {
@@ -624,13 +632,17 @@ html.dark .home-recent-time {
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
-    padding: 10px 14px;
+    padding: 12px 0;
   }
 
   .home-recent-message {
     white-space: normal;
     line-height: 1.6;
   }
+}
+
+@media (hover: none), (max-width: 768px) {
+  .home-cta-ghost { box-sizing: border-box; min-height: 44px; font-size: 0.875rem; }
 }
 
 /* ===== 拎着卡片能落在哪儿 =====
@@ -705,5 +717,10 @@ html.dark .home-cta-bin {
   .home-feat {
     rotate: 0deg;
   }
+
+  [data-drop][data-drop-lit] {
+    scale: 1;
+  }
+  .home-intro :is(.home-feat-cmd, .home-cta-ghost):is(:hover, :active) { transform: none; }
 }
 </style>

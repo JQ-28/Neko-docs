@@ -24,3 +24,6 @@ neko定位评估.md
 
 # 构建期由 config.ts 自动生成（git log 提取的最近更新）
 src/.vuepress/public/recent-updates.json
+
+# 本地工作助手记忆目录（不上传）
+.workbuddy-ai/

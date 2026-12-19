@@ -1,3 +1,10 @@
+<!--
+From Uiverse.io by dylanharriscameron - https://uiverse.io/dylanharriscameron/stupid-mole-90
+MIT License, Copyright (c) dylanharriscameron (Dylan)
+From Uiverse.io by ali-sazzad - https://uiverse.io/ali-sazzad/plastic-shrimp-23
+MIT License, Copyright (c) dylanharriscameron (Dylan), ali-sazzad (Sazzad ALI)
+-->
+
 <template>
   <div class="tray">
     <div class="note">
@@ -19,11 +26,15 @@
     </div>
     <div class="gifts" role="group" aria-label="陪 neko 玩">
       <button v-for="gift in gifts.slice(group*3, group*3+3)" :key="gift.id" type="button"
+        :data-motion="gift.motion"
+        :style="{ '--treat-glow': gift.glow, '--treat-dur': gift.dur, '--treat-delay': gift.delay }"
         :disabled="busy" @pointerdown="pick($event, gift.id)" @pointermove="move"
         @pointerup="drop" @pointercancel="cancel" @lostpointercapture="cancel"
         @contextmenu.prevent @click="clickGift($event, gift.id)">
-        <TreatPixel :name="gift.id" :size="32" />
-        {{ gift.name }}
+        <span class="gift-inner">
+          <TreatPixel :name="gift.id" :size="32" />
+          <span>{{ gift.name }}</span>
+        </span>
       </button>
     </div>
     <div class="hint">{{ busy ? '猫猫正忙，等一下再送喵' : pointer?.moving ? '在卡片上松手，按 Esc 取消' : '点一下送给' + recipient + '，也可以直接拖到猫猫身上' }}</div>
@@ -45,16 +56,18 @@ const emit = defineEmits<{ respond: [line: string, gift: Gift, target: string, f
   aim: [moving: boolean, target: string, x: number, y: number, wand: boolean] }>();
 const groups = ["零食", "玩具", "休息"];
 const group = ref(0);
+// glow 是极光的物品本色（RGB 三元组）；motion / dur / delay 让每张卡的极光各演各的，
+// 负延迟直接落在周期中段，三张卡并排时不会同频起步
 const gifts = [
-  { id: "pudding", name: "焦糖布丁" },
-  { id: "matcha", name: "抹茶冰淇淋" },
-  { id: "fish", name: "小鱼干" },
-  { id: "mint", name: "猫薄荷" },
-  { id: "wand", name: "逗猫棒" },
-  { id: "box", name: "纸箱" },
-  { id: "phones", name: "耳机" },
-  { id: "coffee", name: "咖啡" },
-  { id: "blanket", name: "盖被子" },
+  { id: "pudding", name: "焦糖布丁", glow: "224, 150, 64", motion: "roam", dur: "6.2s", delay: "-0.4s" },
+  { id: "matcha", name: "抹茶冰淇淋", glow: "126, 196, 98", motion: "breathe", dur: "5.4s", delay: "-1.9s" },
+  { id: "fish", name: "小鱼干", glow: "244, 138, 76", motion: "drift", dur: "7.4s", delay: "-2.7s" },
+  { id: "mint", name: "猫薄荷", glow: "64, 200, 168", motion: "breathe", dur: "6.3s", delay: "-0.8s" },
+  { id: "wand", name: "逗猫棒", glow: "255, 122, 172", motion: "orbit", dur: "5.7s", delay: "-3.5s" },
+  { id: "box", name: "纸箱", glow: "196, 148, 96", motion: "drift", dur: "6.9s", delay: "-1.1s" },
+  { id: "phones", name: "耳机", glow: "112, 148, 255", motion: "orbit", dur: "6.6s", delay: "-0.5s" },
+  { id: "coffee", name: "咖啡", glow: "156, 100, 62", motion: "breathe", dur: "7.8s", delay: "-3.1s" },
+  { id: "blanket", name: "盖被子", glow: "152, 136, 236", motion: "drift", dur: "8.6s", delay: "-4.3s" },
 ] as const;
 type Gift = typeof gifts[number]["id"];
 type Snack = "pudding" | "matcha" | "fish";
@@ -212,28 +225,177 @@ onBeforeUnmount(() => {
 .note { font-size: .9rem; margin-bottom: 10px; }
 .note span + span::before { content: "·"; margin-right: .5rem; }
 .choices { display: flex; justify-content: space-between; margin: 0 0 8px; align-items: center; }
-.choices button { font: inherit; background: transparent; border: 0; color: inherit; padding: 8px; cursor: pointer; font-size: .9rem; }
+/* 分类与收件人是纯文字按钮，不带底卡 */
+.choices button {
+  font: inherit;
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  cursor: pointer;
+  font-size: .9rem;
+  transition: color .2s ease;
+}
+.choices button:enabled:hover { color: var(--vp-c-accent, #096dd9); }
+.choices button:focus-visible {
+  outline: 2px solid var(--vp-c-accent, #096dd9);
+  outline-offset: 2px;
+}
 .choices [aria-pressed=true] { box-shadow: inset 0 -2px var(--vp-c-accent, #096dd9); }
 .choices [aria-pressed=true], .choices .recipient { color: var(--vp-c-accent, #096dd9); }
 .hint { font-size: .8rem; margin-top: 9px; opacity: .8; }
 .carried { position: fixed; pointer-events: none; z-index: 9999; transform: translate(-50%, -72%); filter: drop-shadow(0 3px 4px #39204144); }
-.gifts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.gifts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 14px; }
+/* 道具卡：外框沿用 Neko 卡片的实心白底 / 18px 圆角 / 主题色柔影，去掉玻璃质感；
+   内嵌面板保留物品本色极光（Uiverse plastic-shrimp-23 的层叠结构） */
 .gifts button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   touch-action: none; user-select: none; -webkit-touch-callout: none;
-  display: flex; align-items: center; justify-content: center; gap: 5px;
-  min-height: 48px; padding: 5px 13px; font: inherit; color: inherit;
-  background: linear-gradient(120deg, #ff9ed522, #7fb0ff22);
-  border: 1px solid #9899cd52; border-radius: 16px;
-  box-shadow: inset 0 1px #ffffff50; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 66px; padding: 9px 12px; font: inherit; color: #303757;
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, .75);
+  border-radius: 18px;
+  box-shadow:
+    0 8px 20px color-mix(in srgb, var(--vp-c-accent, #096dd9) 10%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, .8);
+  cursor: pointer;
+  transition: transform .3s var(--ease-out, ease), box-shadow .45s ease, border-color .3s ease;
 }
-.gifts button:enabled:hover, .gifts button:focus-visible { border-color: var(--vp-c-accent, #096dd9); }
+.gifts button::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  z-index: 2;
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .88), rgba(255, 255, 255, .58));
+  border: 1px solid rgba(255, 255, 255, .7);
+  pointer-events: none;
+}
+.gifts button::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  filter: blur(20px);
+  z-index: 1;
+  background: radial-gradient(
+    circle,
+    rgba(var(--treat-glow, 255, 158, 213), .85),
+    rgba(var(--treat-glow, 255, 158, 213), .4),
+    transparent
+  );
+  opacity: .9;
+  transform: translate(-50%, -50%);
+  animation: treat-aurora-roam var(--treat-dur, 6.5s) ease-in-out var(--treat-delay, 0s) infinite;
+  pointer-events: none;
+}
+/* 四套极光走位：漫游 / 呼吸 / 横向漂移 / 绕圈，每张卡按物品气质各取一套 */
+.gifts button[data-motion="roam"]::after { animation-name: treat-aurora-roam; }
+.gifts button[data-motion="breathe"]::after {
+  animation-name: treat-aurora-breathe;
+  width: 92px; height: 92px;
+}
+.gifts button[data-motion="drift"]::after {
+  animation-name: treat-aurora-drift;
+  width: 112px; height: 112px;
+}
+.gifts button[data-motion="orbit"]::after {
+  animation-name: treat-aurora-orbit;
+  width: 96px; height: 96px;
+}
+@keyframes treat-aurora-roam {
+  0% { transform: translate(-62%, -58%) scale(1); opacity: .85; }
+  22% { transform: translate(16%, -46%) scale(1.18); opacity: .95; }
+  41% { transform: translate(24%, 12%) scale(.96); opacity: .8; }
+  63% { transform: translate(-28%, 24%) scale(1.12); opacity: 1; }
+  82% { transform: translate(-52%, -20%) scale(1.04); opacity: .88; }
+  100% { transform: translate(-62%, -58%) scale(1); opacity: .85; }
+}
+@keyframes treat-aurora-breathe {
+  0%, 100% { transform: translate(-52%, -50%) scale(.88); opacity: .68; }
+  35% { transform: translate(-42%, -56%) scale(1.24); opacity: .95; }
+  58% { transform: translate(-56%, -44%) scale(1.02); opacity: .8; }
+  78% { transform: translate(-46%, -50%) scale(1.14); opacity: .92; }
+}
+@keyframes treat-aurora-drift {
+  0% { transform: translate(-74%, -46%) scale(1.06); opacity: .82; }
+  28% { transform: translate(-22%, -64%) scale(.94); opacity: .95; }
+  52% { transform: translate(22%, -38%) scale(1.2); opacity: .86; }
+  76% { transform: translate(-26%, -56%) scale(1.02); opacity: .98; }
+  100% { transform: translate(-74%, -46%) scale(1.06); opacity: .82; }
+}
+@keyframes treat-aurora-orbit {
+  0% { transform: translate(-50%, -92%) scale(1); opacity: .88; }
+  25% { transform: translate(6%, -50%) scale(1.16); opacity: .96; }
+  50% { transform: translate(-50%, -8%) scale(.94); opacity: .8; }
+  75% { transform: translate(-106%, -50%) scale(1.12); opacity: .94; }
+  100% { transform: translate(-50%, -92%) scale(1); opacity: .88; }
+}
+.gift-inner {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  line-height: 1.2;
+}
+.gifts button svg {
+  position: relative;
+  z-index: 3;
+  flex: none;
+}
+.gifts button:enabled:hover, .gifts button:focus-visible {
+  transform: translateY(-2px) scale(1.03);
+  border-color: rgba(255, 255, 255, .9);
+  box-shadow:
+    0 15px 40px color-mix(in srgb, var(--vp-c-accent, #096dd9) 18%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, .8);
+}
+.gifts button:enabled:active { transform: translateY(0) scale(.97); }
+.gifts button:focus-visible {
+  outline: 2px solid var(--vp-c-accent, #096dd9);
+  outline-offset: 3px;
+}
 .gifts button:disabled { opacity: .6; cursor: default; }
-@media (max-width: 540px) {
-  .gifts { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; }
-  .gifts button { flex-direction: column; font-size: .84rem; padding: 6px 0; }
-  .note { font-size: .8rem; }
+html.dark .gifts button {
+  color: #e8ecf8;
+  background: rgba(30, 34, 42, .86);
+  border-color: rgba(255, 255, 255, .08);
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, .34),
+    inset 0 1px 0 rgba(255, 255, 255, .05);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .gifts button:active svg { transform: translateY(-3px) rotate(-8deg); }
+html.dark .gifts button::before {
+  background: linear-gradient(145deg, rgba(44, 49, 60, .82), rgba(30, 34, 42, .5));
+  border-color: rgba(255, 255, 255, .06);
+}
+html.dark .gifts button:enabled:hover,
+html.dark .gifts button:focus-visible {
+  border-color: rgba(255, 255, 255, .18);
+  box-shadow:
+    0 15px 40px rgba(0, 0, 0, .5),
+    inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gifts button { transition: none; }
+  .gifts button::after { animation: none; transform: translate(-50%, -50%); }
+  .gifts button:enabled:hover, .gifts button:focus-visible,
+  .gifts button:enabled:active { transform: none; }
+}
+@media (max-width: 540px) {
+  .gifts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
+  .gifts button { min-height: 60px; padding: 7px 4px; font-size: .84rem; }
+  .gifts button[data-motion]::after { width: 84px; height: 84px; filter: blur(16px); }
+  .gift-inner { flex-direction: column; gap: 3px; }
+  .note { font-size: .8rem; }
 }
 </style>

@@ -22,8 +22,10 @@
 
     <!-- 输入栏 -->
     <div class="qq-input-bar">
-      <input class="qq-input" readonly placeholder="输入消息..." />
-      <button class="qq-send-button">发送</button>
+      <slot name="composer">
+        <input class="qq-input" readonly placeholder="输入消息..." />
+        <button class="qq-send-button">发送</button>
+      </slot>
     </div>
 
     <!-- 底部工具栏 -->

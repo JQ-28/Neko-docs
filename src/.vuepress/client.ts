@@ -35,10 +35,12 @@ import { setupFirefly } from "./components/motion/motion-firefly";
 import { setupCopyBurst } from "./components/motion/motion-burst";
 import { setupPawTrail } from "./components/motion/motion-cursor";
 import { setupTypingTagline } from "./components/motion/motion-typing";
+import { setupPointerLight } from "./components/motion/site-motion";
+import Layout from "./layouts/Layout.vue";
 
 const COPY_TEXT = "复制代码";
 const TIP_CONTENT = "复制成功";
-const SEARCH_INPUT_CLASS = "search-pro-input";
+const SEARCH_INPUT_CLASS = "slimsearch-input";
 
 function injectCopyButtons(): void {
   document
@@ -60,6 +62,7 @@ function injectCopyButtons(): void {
 }
 
 export default defineClientConfig({
+  layouts: { Layout },
   enhance: ({ app }) => {
     app.component("NavbarToolsLink", NavbarToolsLink);
     app.component("CustomOutlook", CustomOutlook);
@@ -75,10 +78,12 @@ export default defineClientConfig({
     app.component("CommandRouter", CommandRouter);
     app.component("AnnouncementPopup", AnnouncementPopup);
     app.component("BotStatus", defineAsyncComponent(() => import("./components/BotStatus.vue")));
+    app.component("ThankYouBoard", defineAsyncComponent(() => import("./components/ThankYouBoard.vue")));
+    app.component("SponsorShowcase", defineAsyncComponent(() => import("./components/SponsorShowcase.vue")));
     app.component("EggCollection", EggCollection);
   },
 
-  rootComponents: [CommandRouter, AnnouncementPopup, EggCollection, CardCourier],
+  rootComponents: [CommandRouter, EggCollection, CardCourier],
 
   setup() {
     let observer: MutationObserver | null = null;
@@ -159,7 +164,7 @@ export default defineClientConfig({
       copyHolder = null;
     }
 
-    // 搜索框由 vuepress-plugin-search-pro 内部渲染且每次开合都会重建，
+    // 搜索框由 @vuepress/plugin-slimsearch 内部渲染且每次开合都会重建，
     // 故用文档级事件委托监听输入，命中关键词即翻开收集册
     function onSearchInput(event: Event): void {
       const target = event.target;
@@ -174,7 +179,7 @@ export default defineClientConfig({
       playSearchEggEffect(id);
       if (id === "docsEggsSearch") {
         // 收起搜索模态，避免两层弹层叠在一起
-        document.querySelector<HTMLButtonElement>(".search-pro-close-button")?.click();
+        document.querySelector<HTMLButtonElement>(".slimsearch-close-button")?.click();
         openEggPanel();
       }
     }
@@ -221,6 +226,7 @@ export default defineClientConfig({
         setupFirefly(),
         setupCopyBurst(),
         setupCardTilt(),
+        setupPointerLight(),
       ];
 
       injectCopyButtons();
