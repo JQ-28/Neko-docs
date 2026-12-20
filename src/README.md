@@ -2,16 +2,16 @@
 home: true
 icon: /assets/icon/house.svg
 title: 主页
-description: 一只免费公益的猫娘 QQ 群机器人，签到、抽卡、查数据、陪你聊天都会。
+description: 一只免费公益的猫娘 QQ 群机器人，陪你签到、点歌、查游戏，还能帮你挑今天吃什么。
 heroImage: https://assets.nekodayo.top/nekodocs/image/neko_v2.png
 heroImageDark: https://assets.nekodayo.top/nekodocs/image/nekosleep.gif
 bgImage: https://assets.nekodayo.top/nekodocs/image/bg.webp
 bgImageDark: https://assets.nekodayo.top/nekodocs/image/bg.webp
 heroFullScreen: true
 heroText: Neko_dayo~
-tagline: |-
-  一只免费公益的猫娘 QQ 群机器人。
-  签到、抽卡、查数据，也陪你聊天。
+tagline: 
+  一只免费公益的猫娘 QQ 群机器人。  
+  陪你签到、查游戏，还能帮你决定今天吃什么。
 actions:
   - text: 快速上手
     icon: https://assets.nekodayo.top/nekodocs/image/lightbulb.png
@@ -27,5 +27,3 @@ footer: 使用 <a href="https://theme-hope.vuejs.press/zh/" target="_blank">VueP
 ---
 
 <HomeIntro />
-
-

@@ -33,6 +33,30 @@ background: rgba(248, 248, 255, 0.3)
 **暂未适配官方机器人**
 :::
 
+## 演示
+
+<QQChat title="今天谁是老婆">
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>今日老婆</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>今天的老婆是</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>【图片】被抽中的群友头像</div>
+  </QQMessage>
+
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>换老婆</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>【图片】重新抽到的群友头像（本群默认只能换 2 次）</div>
+  </QQMessage>
+</QQChat>
+
 ## 🎉 使用
 
 ### 指令表

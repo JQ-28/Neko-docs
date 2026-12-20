@@ -162,12 +162,6 @@ const FEAT_POOL: HomeFeat[] = [
     commands: ["/一言"],
   },
   {
-    name: "趣味占卜",
-    desc: "人设、称号、老婆全靠抽",
-    link: "/zhiling/yule/zhanbu",
-    commands: ["人设生成", "中二称号"],
-  },
-  {
     name: "音乐点歌",
     desc: "报歌名，音乐直接送进群",
     link: "/zhiling/shiyong/music",

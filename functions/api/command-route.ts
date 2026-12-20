@@ -266,7 +266,6 @@ async function resolveMemes(query: string): Promise<MemeEntry[]> {
 
 const SAMPLES = [
   { user: "我想看今天的运势", out: { reply: "运气这个我在行喵，拿去~", link: "/zhiling/yule/jrrp", title: "JRRP" } },
-  { user: "群里谁最能水啊", out: { reply: "想知道谁最能水？看这个喵~", link: "/zhiling/AI/GroupInsight", title: "Group Insight" } },
   { user: "你是谁呀", out: { reply: "我是 neko 喵，猫窝的看板娘，大家的伙伴~", link: "", title: "" } },
   { user: "今天心情不太好", out: { reply: "抱抱喵，要不要来碗鸡汤补一补？", link: "/zhiling/yule/jitang", title: "心灵鸡汤" } },
   { user: "我喜欢你，做我女朋友吧", out: { reply: "诶嘿，neko 是大家的好伙伴喵，恋爱的事找人类去啦~", link: "", title: "" } },

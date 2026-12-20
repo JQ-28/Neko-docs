@@ -58,6 +58,34 @@ background: rgba(248, 248, 255, 0.3)
 ```
 
 
+## 演示
+
+<QQChat title="今天的猪">
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>今日小猪</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>【图片】今天抽到的小猪：名字、图鉴编号和 EX Lv.</div>
+  </QQMessage>
+
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>今日烤猪</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>【图片】把自己的今日小猪做成料理</div>
+  </QQMessage>
+
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>我的猪圈</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>【图片】解锁数量、收藏率与最高 EX Lv.</div>
+  </QQMessage>
+</QQChat>
+
 ## 🎮 功能概览
 
 ### 每日抽猪与猪圈

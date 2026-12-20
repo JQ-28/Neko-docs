@@ -23,6 +23,26 @@ commandOrder: 25
 **暂未适配官方机器人**
 :::
 
+## 演示
+
+<QQChat title="今天谁是猫娘">
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>今日猫娘</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>今天的群公认猫娘是</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>【图片】被抽中的群友头像</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>小Q（10001）哦</div>
+  </QQMessage>
+</QQChat>
+
 ## 🎉 使用
 
 ### 指令表

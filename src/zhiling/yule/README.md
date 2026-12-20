@@ -210,14 +210,6 @@ background: rgba(248, 248, 255, 0.3)
 ```
 
 ```component VPCard
-title: 趣味占卜
-desc: 使用ShindanMaker网站的趣味占卜
-logo: /assets/icon/wand-sparkles.svg
-link: zhanbu
-background: rgba(248, 248, 255, 0.3)
-```
-
-```component VPCard
 title: 答案之书
 desc: 愿一切无解都有解！
 logo: /assets/icon/book.svg

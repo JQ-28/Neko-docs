@@ -7,13 +7,15 @@
     <div class="apply-form-body">
       <form @submit.prevent="handleSubmit" class="apply-form">
         <div class="form-group">
-          <label for="qq">你的联系方式 (QQ号) <span class="required">*</span></label>
+          <label for="qq">你的 QQ 号（用于联系和接收 QQ 邮箱） <span class="required">*</span></label>
           <input 
             type="text" 
             id="qq" 
             v-model="formData.qq"
             placeholder="请输入你的QQ号"
             required
+            inputmode="numeric"
+            maxlength="11"
             pattern="[0-9]{5,11}"
             title="请输入5-11位数字的QQ号"
           />
@@ -27,6 +29,8 @@
             v-model="formData.groupNumber"
             placeholder="请输入群号"
             required
+            inputmode="numeric"
+            maxlength="11"
             pattern="[0-9]{6,11}"
             title="请输入6-11位数字的群号"
           />
@@ -39,6 +43,7 @@
             id="groupName" 
             v-model="formData.groupName"
             placeholder="群聊名称（选填）"
+            maxlength="100"
           />
         </div>
 
@@ -82,12 +87,12 @@
               id="screenshot"
               accept="image/jpeg,image/jpg,image/png,image/webp"
               @change="handleFileSelect"
-              :disabled="isUploading"
+              :disabled="isUploading || isSubmitting"
               style="display: none"
               ref="fileInput"
             />
             <label for="screenshot" class="upload-label" :class="{ disabled: isUploading }">
-              <span v-if="!screenshotFile && !screenshotUrl" class="upload-label-content">
+              <span v-if="!screenshotFile" class="upload-label-content">
                 <svg class="upload-ico" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                   <path fill="currentColor" d="M0 96C0 60.7 28.7 32 64 32H448c35.3 0 64 28.7 64 64V416c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64V96zM323.8 202.5c-4.5-6.6-11.9-10.5-19.8-10.5s-15.4 3.9-19.8 10.5l-87 127.6L170.7 297c-4.6-5.7-11.5-9-18.7-9s-14.2 3.3-18.7 9l-64 80c-5.8 7.2-6.9 17.1-2.9 25.4s12.4 13.6 21.6 13.6h96 32H424c8.9 0 17.1-4.9 21.2-12.8s3.6-17.4-1.4-24.7l-120-176zM112 192a48 48 0 1 0 0-96 48 48 0 1 0 0 96z" />
                 </svg>
@@ -99,7 +104,7 @@
                 </svg>
                 <span>上传中...</span>
               </span>
-              <span v-else-if="screenshotUrl" class="upload-label-content">
+              <span v-else-if="screenshotFile" class="upload-label-content">
                 <svg class="upload-ico" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                   <path fill="currentColor" d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM369 209L241 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L335 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z" />
                 </svg>
@@ -107,8 +112,8 @@
               </span>
             </label>
             <Transition name="preview">
-              <div v-if="screenshotUrl" class="screenshot-preview">
-                <img :src="screenshotUrl" alt="Screenshot preview" />
+              <div v-if="screenshotFile" class="screenshot-preview">
+                <img :src="screenshotPreviewUrl" alt="同意截图预览" />
                 <button type="button" @click="removeScreenshot" class="remove-btn">
                   <svg class="remove-ico" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                     <path fill="currentColor" d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z" />
@@ -118,7 +123,7 @@
               </div>
             </Transition>
           </div>
-          <p class="help-text">请上传包含群号、群主/管理员列表以及明确同意消息的聊天记录截图</p>
+          <p class="help-text">请上传能看清群号、同意者为群主或管理员及明确同意内容的聊天记录截图。无关聊天内容可裁剪或打码，选择图片后会在提交申请时上传。</p>
         </div>
 
         <div class="form-group">
@@ -127,6 +132,7 @@
             id="reason" 
             v-model="formData.reason"
             placeholder="请简单说明申请理由，或其他需要补充的信息"
+            maxlength="1000"
             rows="4"
           ></textarea>
         </div>
@@ -135,7 +141,7 @@
           <div class="notice-title">温馨提示</div>
           <ul class="notice-list">
             <li>审核时间通常为 1-3 个工作日</li>
-            <li>请确保提供的 QQ 号可以正常接收消息</li>
+            <li>请确保填写的 QQ 号对应的 QQ 邮箱可以正常收信</li>
             <li>BOT 曾经加过的群可以直接邀请，无需重复申请</li>
             <li>未经允许请勿擅自将 BOT 拉入群聊</li>
           </ul>
@@ -182,7 +188,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 
 const formData = ref({
   qq: '',
@@ -202,60 +208,61 @@ const showCaptcha = ref(true)
 const turnstileWidget = ref<HTMLElement | null>(null)
 const captchaToken = ref('')
 const screenshotFile = ref<File | null>(null)
-const screenshotUrl = ref('')
+const screenshotPreviewUrl = ref('')
 const isUploading = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 
-const handleFileSelect = async (event: Event) => {
+const handleFileSelect = (event: Event) => {
   const target = event.target as HTMLInputElement
   const file = target.files?.[0]
   
   if (!file) return
 
-  // 验证文件类型
   const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
   if (!allowedTypes.includes(file.type)) {
     errorMessage.value = '仅支持 JPG、PNG、WebP 格式图片'
+    removeScreenshot()
     return
   }
 
-  // 验证文件大小
   const maxSize = 5 * 1024 * 1024
   if (file.size > maxSize) {
     errorMessage.value = '图片大小不能超过 5MB'
+    removeScreenshot()
     return
   }
 
+  removeScreenshot()
   screenshotFile.value = file
-  
-  // 立即上传
-  await uploadScreenshot(file)
+  screenshotPreviewUrl.value = URL.createObjectURL(file)
 }
 
-const uploadScreenshot = async (file: File) => {
+const uploadScreenshot = async (file: File): Promise<string | null> => {
   isUploading.value = true
   errorMessage.value = ''
 
   try {
-    const formData = new FormData()
-    formData.append('screenshot', file)
+    const uploadData = new FormData()
+    uploadData.append('screenshot', file)
 
     const response = await fetch('/api/upload-screenshot', {
       method: 'POST',
-      body: formData
+      body: uploadData
     })
 
     const result = await response.json()
-
-    if (response.ok) {
-      screenshotUrl.value = result.url
-    } else {
+    if (!response.ok) {
       errorMessage.value = result.error || '上传失败，请重试'
-      screenshotFile.value = null
+      return null
     }
+    if (typeof result.url !== 'string') {
+      errorMessage.value = '上传失败，请重试'
+      return null
+    }
+    return result.url
   } catch (error) {
     errorMessage.value = '上传失败，请检查网络连接'
-    screenshotFile.value = null
+    return null
   } finally {
     isUploading.value = false
   }
@@ -263,7 +270,10 @@ const uploadScreenshot = async (file: File) => {
 
 const removeScreenshot = () => {
   screenshotFile.value = null
-  screenshotUrl.value = ''
+  if (screenshotPreviewUrl.value) {
+    URL.revokeObjectURL(screenshotPreviewUrl.value)
+    screenshotPreviewUrl.value = ''
+  }
   if (fileInput.value) {
     fileInput.value.value = ''
   }
@@ -274,6 +284,10 @@ onMounted(() => {
   if (typeof window !== 'undefined' && showCaptcha.value) {
     loadTurnstile()
   }
+})
+
+watch(() => formData.value.applicantRole, (role) => {
+  if (role === '群主') removeScreenshot()
 })
 
 const loadTurnstile = () => {
@@ -305,7 +319,7 @@ const handleSubmit = async () => {
   }
 
   // 验证截图上传
-  if ((formData.value.applicantRole === '管理员' || formData.value.applicantRole === '普通成员') && !screenshotUrl.value) {
+  if ((formData.value.applicantRole === '管理员' || formData.value.applicantRole === '普通成员') && !screenshotFile.value) {
     errorMessage.value = '管理员和普通成员需要上传同意截图证明'
     return
   }
@@ -318,6 +332,11 @@ const handleSubmit = async () => {
   isSubmitting.value = true
 
   try {
+    const screenshotUrl = screenshotFile.value
+      ? await uploadScreenshot(screenshotFile.value)
+      : null
+    if (screenshotFile.value && !screenshotUrl) return
+
     const response = await fetch('/api/apply', {
       method: 'POST',
       headers: {
@@ -325,7 +344,7 @@ const handleSubmit = async () => {
       },
       body: JSON.stringify({
         ...formData.value,
-        screenshotUrl: screenshotUrl.value,
+        screenshotUrl: screenshotUrl || '',
         captchaToken: captchaToken.value
       })
     })
@@ -333,7 +352,8 @@ const handleSubmit = async () => {
     const result = await response.json()
 
     if (response.ok) {
-      successMessage.value = '申请已提交！审核结果将通过 QQ 邮箱（您填写的 QQ 号@qq.com）通知您，请注意查收'
+      const applicationId = result.id == null ? '' : `，申请编号为 #${result.id}`
+      successMessage.value = `申请已提交${applicationId}。申请会进入 Bot 审核队列，JQ 会通过 Bot 查看并审核；通过或拒绝后，Bot 会调用邮件服务将结果发送到 QQ 邮箱（QQ号@qq.com）。通常 1-3 个工作日内完成审核，请确保邮箱可以正常收信。`
       // 重置表单
       formData.value = {
         qq: '',
@@ -345,8 +365,7 @@ const handleSubmit = async () => {
         reason: '',
         agreeTerms: false
       }
-      screenshotFile.value = null
-      screenshotUrl.value = ''
+      removeScreenshot()
       captchaToken.value = ''
       if (fileInput.value) {
         fileInput.value.value = ''

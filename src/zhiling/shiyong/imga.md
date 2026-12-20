@@ -41,6 +41,26 @@ commandOrder: 44
 **暂未适配官方机器人**
 :::
 
+## 演示
+
+<QQChat title="把背景去掉">
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>/去背景</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>请发送需要去除背景的图片喵~</div>
+  </QQMessage>
+
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>【图片】要处理的图</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>【图片】去掉背景后的透明底图片</div>
+  </QQMessage>
+</QQChat>
+
 ## **:tada: 功能**
 基于remove.bg，上传图片调用API消除背景后返回处理后的图片
 

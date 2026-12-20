@@ -10,6 +10,13 @@ const TEXT_LIMITS = {
   applicantRole: 50,
   reason: 1000,
 };
+const ALLOWED_GROUP_SIZES = new Set(["1-50", "51-100", "101-200", "201-500", "500+"]);
+const ALLOWED_GROUP_ATMOSPHERES = new Set([
+  "二次元相关且氛围和谐",
+  "非二次元但氛围和谐",
+  "多元包含二次元且氛围和谐",
+]);
+const ALLOWED_APPLICANT_ROLES = new Set(["群主", "管理员", "普通成员"]);
 const SUBMISSION_INTERVAL_MS = 60_000;
 const recentSubmissions = new Map<string, number>();
 
@@ -69,6 +76,14 @@ export const onRequestPost = async (context: ApplyContext) => {
 
     if (!qq || !groupNumber || !groupSize || !groupAtmosphere || !applicantRole) {
       return json({ error: "请填写所有必填字段" }, 400);
+    }
+
+    if (
+      !ALLOWED_GROUP_SIZES.has(groupSize) ||
+      !ALLOWED_GROUP_ATMOSPHERES.has(groupAtmosphere) ||
+      !ALLOWED_APPLICANT_ROLES.has(applicantRole)
+    ) {
+      return json({ error: "申请选项不合法，请刷新页面后重试" }, 400);
     }
 
     // 管理员和普通成员必须上传同意截图

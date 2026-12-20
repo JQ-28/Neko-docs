@@ -37,6 +37,22 @@ commandOrder: 50
 
 #### **直接使用 #搜图 即可开始以图搜图。如需切换搜图引擎，请查看 #imgS帮助**
 
+## 演示
+
+<QQChat title="这张图出自哪">
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>【图片】随手存的一张图</div>
+  </QQMessage>
+
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>#搜图</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>【图片】搜索结果：最可能的出处、作者与作品链接，没有结果时会自动换下一个引擎</div>
+  </QQMessage>
+</QQChat>
+
 ## **支持引擎**
 请使用 `#imgS帮助` 获取完整帮助
 > **重要**

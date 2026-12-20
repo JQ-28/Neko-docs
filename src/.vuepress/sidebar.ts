@@ -239,7 +239,6 @@ export default sidebar({
                "jrrp",
                "roll",
                "whateat",
-               "zhanbu",
                "abook",
                "otto",
                "number-meme",
@@ -256,16 +255,6 @@ export default sidebar({
            },
           ],
         },
-         {
-           text: "AI",
-           icon: "/assets/icon/robot.svg",
-           prefix: "AI/",
-           link: "AI/",
-           collapsible: true,
-           children: [
-            "GroupInsight"
-           ],
-         },
       ],
     },
     {

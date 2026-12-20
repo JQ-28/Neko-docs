@@ -56,6 +56,27 @@ commandOrder: 45
   background: rgba(248, 248, 255, 0.3)
   ```
 
+## 演示
+
+<QQChat title="先听一首">
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>点歌 晴天</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>找到啦，先听这首：晴天 - 周杰伦</div>
+    <div>【音乐卡片】</div>
+  </QQMessage>
+
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>歌词</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>【图片】这首歌的歌词图片</div>
+  </QQMessage>
+</QQChat>
+
 ## **指令**
 ### **网易云点歌系列**
 #### **搜索指令**

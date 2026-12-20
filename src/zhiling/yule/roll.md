@@ -37,6 +37,34 @@ link: https://github.com/mas-alone/nonebot-plugin-sayoroll
 background: rgba(248, 248, 255, 0.3)
 ```
 
+## 演示
+
+<QQChat title="帮我决定">
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>/roll</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>57</div>
+  </QQMessage>
+
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>/roll 吃饭 睡觉 打游戏</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>当然是打游戏咯</div>
+  </QQMessage>
+
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>/roll 我今晚刷到 pp 的概率</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>你今晚刷到 pp 的概率为：37.2%</div>
+  </QQMessage>
+</QQChat>
+
 ## **使用**
 
 ### 基础 Roll

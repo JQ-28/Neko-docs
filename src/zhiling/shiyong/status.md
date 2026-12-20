@@ -40,4 +40,16 @@ commandOrder: 49
   background: rgba(248, 248, 255, 0.3)
   ```
 
+## 演示
+
+<QQChat title="她的电脑还好吗">
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>#状态</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>【图片】这台机器当前的 CPU、内存、磁盘、网络与运行时长面板</div>
+  </QQMessage>
+</QQChat>
+
 ### **使用 `#状态` 或 `/status` 命令查看我的电脑状态面板**

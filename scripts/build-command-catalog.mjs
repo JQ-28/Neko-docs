@@ -3,7 +3,7 @@
  * 真源：src/zhiling/**.md 的 commands / commandTitle / commandMain / commandHint / commandHints / commandKeywords / commandOrder
  * 运行：node scripts/build-command-catalog.mjs
  */
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import matter from "gray-matter";
 
@@ -20,6 +20,7 @@ const CATEGORIES = [
 ];
 
 function walk(dir) {
+  if (!existsSync(dir)) return [];
   const files = [];
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
@@ -79,6 +80,8 @@ for (const category of CATEGORIES) {
       titleHintLines.push(`  ${JSON.stringify(entry.title)}: ${JSON.stringify(entry.titleHint)},`);
     }
   }
+
+  if (items.length === 0) continue;
 
   const itemLines = items.map((entry) => {
     const commands = entry.commands.map((cmd) => JSON.stringify(cmd)).join(", ");

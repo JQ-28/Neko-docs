@@ -88,6 +88,27 @@ html.dark .divider-text {
   border-color: #ffc0e3;
 }
 
+.questionnaire-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit !important;
+  font-weight: 600;
+  text-decoration: none !important;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.questionnaire-link:hover {
+  background: rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px);
+}
+
+html.dark .questionnaire-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
 @media (max-width: 768px) {
   .section-divider {
     margin: 32px auto;
@@ -122,12 +143,14 @@ html.dark .divider-text {
     <div>问卷和表单都在下面哦~ 填写完我会尽快审核的喵</div>
   </QQMessage>
   
-  <QQImage 
-    align="left" 
-    avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=480352716&spec=640"
-    src="https://assets.nekodayo.top/nekodocs/image/poster.webp"
-    alt="芝士问卷"
-  />
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=480352716&spec=640">
+    <a
+      class="questionnaire-link"
+      href="https://wj.qq.com/s2/14489426/bb67/"
+      target="_blank"
+      rel="noopener noreferrer"
+    >点击前往问卷</a>
+  </QQMessage>
 
   <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=480352716&spec=640">
     <div>⚠️ BOT曾经加过的群可以直接邀请，无需重复申请</div>
@@ -145,9 +168,15 @@ html.dark .divider-text {
 </div>
 
 :::info ⌛ 审核说明
-提交申请后通常在 **1-3 个工作日**内完成审核，结果会通过 **QQ 邮箱**或 QQ 私信通知你。
+提交申请后通常在 **1-3 个工作日**内完成审核，流程如下：
 
-表单中填写的 QQ 号、昵称、群信息与入群截图仅用于人工审核，不会用于其他用途，详见 [隐私政策](/zhuyi/privacy)。
+1. 申请进入审核队列，Neko Bot 定时收到新申请并私聊通知 JQ
+2. JQ 通过 Bot 查看申请，并使用 Bot 同意或拒绝
+3. Bot 调用邮件服务，将审核结果发送到申请人 QQ 号对应的 QQ 邮箱（`QQ号@qq.com`）
+
+请确保填写的 QQ 号对应邮箱可以正常收信。
+
+表单中填写的 QQ 号、群信息与入群截图仅用于申请审核和发送审核结果，不会用于其他用途，详见 [隐私政策](/zhuyi/privacy)。
 :::
 
 <ApplyForm />

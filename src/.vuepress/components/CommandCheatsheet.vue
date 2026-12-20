@@ -170,7 +170,7 @@ const featureIcons: Record<string, string> = {
   jrrp: 'wand-sparkles', pig: 'face-laugh-squint', miaoyan: 'heart', qiandao: 'credit-card',
   whateat: 'lightbulb', roll: 'box', ciyun: 'superpowers', bottle: 'bottle', mypower: 'superpowers',
   'poke-plugin': 'hand-pointer', music: 'features', githubcard: 'github', code: 'code', train: 'train-subway',
-  otto: 'qq', doro: 'face-laugh-squint', yiyan: 'book', zhanbu: 'eye', groupmate_waifu: 'heart',
+  otto: 'qq', doro: 'face-laugh-squint', yiyan: 'book', groupmate_waifu: 'heart',
   bqb: 'image', bqbmaker: 'image', abook: 'book', emoji: 'face-kiss-wink-heart',
 };
 function featureIcon(link: string): string {

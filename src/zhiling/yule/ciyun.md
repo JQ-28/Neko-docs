@@ -62,6 +62,26 @@ link: https://github.com/he0119/nonebot-plugin-wordcloud
 **暂未适配官方机器人**
 :::
 
+## 演示
+
+<QQChat title="群里都聊了啥">
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>/今日词云</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>【图片】今天这个群的词云，越大说明说得越多</div>
+  </QQMessage>
+
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>/我的今日词云</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>【图片】只统计你自己说过的话</div>
+  </QQMessage>
+</QQChat>
+
 ## **命令**
 - **查看帮助**
 发送 /词云 可获取插件使用方法。

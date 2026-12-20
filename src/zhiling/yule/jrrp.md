@@ -33,6 +33,26 @@ commandKeywords:
 commandOrder: 1
 ---
 
+## 演示
+
+<QQChat title="今天的人品">
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>jrrp</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>【图片】今日人品值与评语</div>
+  </QQMessage>
+
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>zrrp</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>【图片】昨天的人品值，方便和今天比一比</div>
+  </QQMessage>
+</QQChat>
+
 ## **指令**
 - **`jrrp`获取你的今日人品（命令别称："jq"，"今日人品"）**
 - **`zrrp`获取你的昨日人品（命令别称："zrrp"，"昨日人品"）**

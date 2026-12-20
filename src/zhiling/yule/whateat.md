@@ -46,6 +46,26 @@ background: rgba(248, 248, 255, 0.3)
 
 永远只在「点得到、做得出」的范围里挑：386 道常见菜、92 种常见饮品，按现在几点决定给你推什么。
 
+## 演示
+
+<QQChat title="今天中午吃什么">
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>中午吃什么</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>今天中午吃「番茄牛腩饭」吧</div>
+  </QQMessage>
+
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>喝什么</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>今天的饮品是「冰豆浆」</div>
+  </QQMessage>
+</QQChat>
+
 ## 怎么用
 
 直接说整句话就行，不用加前缀。**必须整条消息就是这几个词**，夹在长句里不会触发：

@@ -20,7 +20,7 @@ neko 目前住在许多 QQ 群聊里，想让她来你的群做客，需要先�
 - 打开 [邀群申请页](/qunliao)，问卷和在线申请表单都在这一页，填完等审核
 - 直接加入 [小猫窝地下室](https://qun.qq.com/universal-share/share?ac=1&authKey=vMjh2ULH9US8HuGMccqVtTpewIbIm%2Bl0f7XCAjnYAFJlJQCjRDNLYr0OTT%2FjpXFa&busi_data=eyJncm91cENvZGUiOiIxMDYxODc4MDQyIiwidG9rZW4iOiJsOWFlbzdBK251SnlLbEdjMUtlbGNIbTNVYlp3Y1lWQlFRWUJQOGFnQ0srSkt5NXVxR1o5VlV3VkE2R1lNaitmIiwidWluIjoiNDgwMzUyNzE2In0%3D&data=-2NyJE-uEwgwJLO5jZG9chSIH_vc1dPMVAASpB3akNFqV5Bcf7XRdwLgTMCqkoAB285vr36EeOcepSFMQzvI7Q&svctype=4&tempid=h5_group_info) 主群，在里面喊一声 JQ，说明你的群和用途
 
-审核通常在 **1-3 个工作日**内完成，通过后 JQ 会主动联系你，把 neko 拉进群。
+审核通常在 **1-3 个工作日**内完成。申请会先由 Neko Bot 收到并通知 JQ，JQ 再通过 Bot 查看并同意或拒绝；审核完成后，Bot 会调用邮件服务把结果发送到申请人 QQ 号对应的 QQ 邮箱（`QQ号@qq.com`）。请确保邮箱可以正常收信。
 
 :::info 注意
 未经允许请勿擅自将 neko 拉入群聊，也不要私聊骚扰 neko 哦。

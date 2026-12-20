@@ -34,6 +34,27 @@ link: https://github.com/Jerry-Z07/nonebot-plugin-hitokoto-plus
 background: rgba(248, 248, 255, 0.3)
 ```
 
+## 演示
+
+<QQChat title="留一句话">
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>/一言</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>「人生如逆旅，我亦是行人。」—— 苏轼</div>
+    <div>想留下这句的话，趁现在发送 /一言收藏</div>
+  </QQMessage>
+
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>/一言收藏</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>收藏好啦，之后可以用 /一言收藏列表 翻出来看</div>
+  </QQMessage>
+</QQChat>
+
 ## 使用方法
 
 ### 基础命令

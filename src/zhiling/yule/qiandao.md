@@ -39,6 +39,28 @@ commandOrder: 5
 
 ---
 
+## 演示
+
+<QQChat title="今天的第一件事">
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>签到</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>【图片】签到卡片：本次好感度、喵喵币与今日印章</div>
+  </QQMessage>
+
+  <QQMessage align="right" avatar="https://assets.nekodayo.top/nekodocs/image/neko11.jpg">
+    <div>好感度</div>
+  </QQMessage>
+
+  <QQMessage align="left" avatar="http://q2.qlogo.cn/headimg_dl?dst_uin=3582537505&spec=640">
+    <div>【图片】当前好感度、关系等级，以及距下一级还差多少</div>
+  </QQMessage>
+</QQChat>
+
+---
+
 ## ✎ 基础指令
 
 ### 签到
