@@ -149,7 +149,8 @@ function toEntries(
   items: unknown,
   keyName: string,
   now: number,
-  previous: Record<string, StatusEntry>
+  previous: Record<string, StatusEntry>,
+  requireReportedSince = false
 ): Record<string, StatusEntry> {
   if (!Array.isArray(items)) return {};
   return items.reduce<Record<string, StatusEntry>>((map, item) => {
@@ -159,12 +160,21 @@ function toEntries(
     if (typeof key !== "string" || !key) return map;
     const online = record.online === true;
     const last = previous[key];
+    const reportedSince = toCount(record.since);
     map[key] = {
       online,
       // 旧版上报没有该字段，按登录正常处理
       login: record.login !== false,
-      // 上一轮在线且带有效起点才沿用；since 为 0（旧布尔格式或从未在线）时以当前时间重新起算
-      since: online ? (last?.online && last.since > 0 ? last.since : now) : 0,
+      // 看门狗提供实际进程启动时间；旧版来源继续沿用 API 侧在线起点
+      since: online
+        ? (reportedSince && reportedSince > 0
+            ? reportedSince
+            : requireReportedSince
+              ? 0
+              : last?.online && last.since > 0
+                ? last.since
+                : now)
+        : 0,
       received: toCount(record.received) ?? last?.received ?? 0,
       sent: toCount(record.sent) ?? last?.sent ?? 0,
     };
@@ -238,7 +248,13 @@ export const onRequestPost = async (context: StatusContext) => {
     const previous = await readSnapshot(env.DB, source);
     const payload: Omit<StatusSnapshot, "updatedAt"> = {
       accounts: toEntries(body.accounts, "qq", now, previous.accounts),
-      services: toEntries(body.services, "id", now, previous.services),
+      services: toEntries(
+        body.services,
+        "id",
+        now,
+        previous.services,
+        source === SERVICE_SOURCE
+      ),
       hardware: toHardwareMetrics(body.hardware),
     };
 
