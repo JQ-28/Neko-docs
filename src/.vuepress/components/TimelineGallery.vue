@@ -41,8 +41,20 @@ onMounted(() => {
     const wrapper = document.createElement('div');
     wrapper.className = 'timeline-image';
     wrapper.setAttribute('data-gallery-image', '');
+    if (!image.complete) wrapper.classList.add('is-image-pending');
     image.parentNode?.insertBefore(wrapper, image);
     wrapper.appendChild(image);
+
+    const showImage = (): void => {
+      wrapper.classList.remove('is-image-pending');
+    };
+    const imageFailed = (): void => {
+      wrapper.classList.remove('is-image-pending');
+      wrapper.classList.add('is-image-error');
+    };
+    image.addEventListener('load', showImage, { once: true });
+    image.addEventListener('error', imageFailed, { once: true });
+    if (image.complete && !image.naturalWidth) imageFailed();
 
     const overlay = document.createElement('div');
     overlay.className = 'image-meta';
@@ -155,6 +167,29 @@ onMounted(() => {
   background: color-mix(in srgb, var(--neko-surface, #f5f8fe) 60%, transparent);
 }
 
+.timeline-images :deep(.timeline-image.is-image-pending),
+.timeline-images :deep(.timeline-image.is-image-error) {
+  width: min(100%, 256px);
+  aspect-ratio: 4 / 3;
+  background: color-mix(in srgb, var(--neko-surface, #f5f8fe) 86%, #bd8ce8 14%);
+}
+
+.timeline-images :deep(.timeline-image.is-image-pending img),
+.timeline-images :deep(.timeline-image.is-image-pending .image-meta),
+.timeline-images :deep(.timeline-image.is-image-error img) {
+  visibility: hidden;
+}
+
+.timeline-images :deep(.timeline-image.is-image-error::after) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--neko-ink, #5b6078);
+  content: "图片暂时无法加载";
+  font-size: 0.8rem;
+}
+
 .timeline-images :deep(img) {
   display: block;
   border-radius: 8px;
@@ -175,7 +210,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column-reverse;
   width: max-content;
-  max-width: min(320px, calc(100vw - 56px));
+  max-width: 100%;
   align-items: flex-end;
   gap: 6px;
 }
@@ -222,7 +257,7 @@ onMounted(() => {
 .timeline-images :deep(.image-details) {
   display: none;
   box-sizing: border-box;
-  width: min(320px, calc(100vw - 56px));
+  width: min(320px, 100%);
   max-height: none;
   overflow: visible;
   overflow-wrap: anywhere;
@@ -276,10 +311,10 @@ onMounted(() => {
   .timeline-date { padding: 8px 10px 7px; font-size: 0.9rem; }
   .timeline-images { gap: 6px; padding: 0 7px 9px; }
   .timeline-images :deep(img) { max-height: 280px; }
-  .timeline-images :deep(.image-meta) { right: 5px; bottom: 5px; max-width: calc(100vw - 38px); gap: 4px; }
+  .timeline-images :deep(.image-meta) { right: 5px; bottom: 5px; width: 100%; max-width: 100%; gap: 4px; }
   .timeline-images :deep(.image-tags) { gap: 3px; padding: 3px; font-size: 0.62rem; }
   .timeline-images :deep(.image-tag) { padding: 3px 5px; }
-  .timeline-images :deep(.image-details) { width: min(320px, calc(100vw - 54px)); max-height: none; padding: 8px 9px; font-size: 0.76rem; }
+  .timeline-images :deep(.image-details) { width: min(320px, 100%); max-height: none; padding: 8px 9px; font-size: 0.76rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

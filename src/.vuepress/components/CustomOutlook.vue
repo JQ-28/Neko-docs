@@ -213,7 +213,10 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.375rem;
+  box-sizing: border-box;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
   border: 0;
   border-radius: 0.25rem;
   background: transparent;
@@ -232,7 +235,8 @@ onBeforeUnmount(() => {
 }
 
 .vp-outlook-button .icon {
-  vertical-align: middle;
+  display: block;
+  flex: none;
   width: 1.25rem;
   height: 1.25rem;
 }

@@ -1,0 +1,1 @@
+var e=`/assets/icon/credit-card.svg`,t=`/assets/icon/arrow-pointer.svg`;export{e as n,t};

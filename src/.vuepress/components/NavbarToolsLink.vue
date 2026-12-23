@@ -65,8 +65,11 @@ function openRouter(): void {
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  width: 2rem;
+  height: 2rem;
   margin: 0;
-  padding: 6px;
+  padding: 0;
   border: none;
   background: transparent;
   line-height: 1;
@@ -75,6 +78,7 @@ function openRouter(): void {
 
 .vp-action-link svg {
   display: block;
+  flex: none;
   width: 1.25rem;
   height: 1.25rem;
   fill: currentColor;
