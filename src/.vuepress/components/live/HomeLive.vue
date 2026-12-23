@@ -46,7 +46,7 @@
         :data-play="playingIds.has(card.id) ? playingName : undefined"
         :data-gesture="speakingId === card.id && speakingGesture ? speakingGesture : undefined"
         :data-mood="mood"
-        :data-treat="treatTarget === card.id ? treatKind : undefined"
+        :data-treat="treatTarget === card.id ? treatKind : stolenFrom === card.id ? 'stolen' : undefined"
         :data-aim="aimTarget === card.id ? 'yes' : undefined"
         :data-say="speakingId === card.id ? sayParity : undefined"
         :data-scene="liveScene"
@@ -83,9 +83,30 @@
           </span>
         </div>
         <OnlineCounter v-else :static="staticMode" @count="onOnlineCount" />
-        <TreatPixel v-if="treatTarget === card.id" :key="treatKind"
-          class="treat-reaction" :size="24"
-          :name="treatKind === 'blanket' ? 'sleep' : treatKind === 'matcha' ? 'snow' : 'heart'" />
+        <span v-if="treatTarget === card.id" :key="`${treatKind}-${treatNonce}`" class="treat-reaction"
+          :class="`treat-reaction--${treatKind === 'matcha' ? 'matcha' : treatKind === 'blanket' ? 'blanket' : treatKind === 'steal' ? 'steal' : treatKind === 'wandCatch' ? 'wand-catch' : treatKind === 'wandMiss' ? 'wand-miss' : 'heart'}`">
+          <template v-if="treatKind === 'matcha'">
+            <TreatPixel class="treat-reaction-icon" :size="24" name="snow" />
+          </template>
+          <template v-else-if="treatKind === 'blanket'">
+            <TreatPixel class="treat-reaction-icon" :size="24" name="sleep" />
+          </template>
+          <template v-else-if="treatKind === 'steal'">
+            <TreatPixel class="treat-reaction-icon treat-steal-icon" :size="24" :name="stolenGift === 'pudding' ? 'pudding' : stolenGift === 'matcha' ? 'matcha' : 'fish'" />
+          </template>
+          <template v-else-if="treatKind === 'wandCatch'">
+            <TreatPixel class="treat-reaction-icon" :size="24" name="wand" />
+          </template>
+          <template v-else-if="treatKind === 'wandMiss'">
+            <span class="treat-miss-mark">…</span>
+          </template>
+          <template v-else>
+            <TreatPixel v-for="n in 3" :key="n" class="treat-heart" :class="`treat-heart--${n}`" :size="24" name="heart" />
+          </template>
+        </span>
+        <span v-if="stolenFrom === card.id && treatTarget !== card.id" :key="`stolen-${treatNonce}`" class="treat-reaction treat-reaction--stolen">
+          <TreatPixel class="treat-reaction-icon treat-stolen-icon" :size="24" :name="stolenGift === 'pudding' ? 'pudding' : stolenGift === 'matcha' ? 'matcha' : 'fish'" />
+        </span>
         <TreatPixel v-if="treatTarget === card.id && wearable" class="worn"
           :class="{ 'on-right': card.kind === 'online' }" :name="wearable" :size="48" />
         <!-- 随口的嘀咕是看的东西，不是读的东西：别让读屏软件一路念下去 -->
@@ -998,6 +1019,8 @@ function aimGift(active: boolean, id: string, x: number, y: number, wand: boolea
   aimTarget.value = id;
   for (const slot of slotEls.values()) {
     if (!active || !wand || reduceMotionQuery?.matches) {
+      slot.style.removeProperty("--follow-x");
+      slot.style.removeProperty("--follow-y");
       slot.style.removeProperty("--look-x");
       slot.style.removeProperty("--look-y");
       continue;
@@ -1005,13 +1028,19 @@ function aimGift(active: boolean, id: string, x: number, y: number, wand: boolea
     const r = slot.getBoundingClientRect();
     const dx = x - r.left - r.width/2;
     const dy = y - r.top - r.height/2;
-    const scale = 6 / Math.max(50, Math.hypot(dx, dy));
-    slot.style.setProperty("--look-x", dx*scale + "px");
-    slot.style.setProperty("--look-y", dy*scale + "px");
+    const distance = Math.max(50, Math.hypot(dx, dy));
+    const scale = Math.min(1, 36 / distance);
+    slot.style.setProperty("--follow-x", `${dx * scale}px`);
+    slot.style.setProperty("--follow-y", `${dy * Math.min(1, 22 / Math.max(50, Math.abs(dy)))}px`);
+    slot.style.setProperty("--look-x", String(dx / distance));
+    slot.style.setProperty("--look-y", String(dy / distance));
   }
 }
 const treatTarget = ref("");
 const treatKind = ref("");
+const treatNonce = ref(0);
+const stolenFrom = ref("");
+const stolenGift = ref("");
 const wearable = computed(() => {
   const id = treatKind.value;
   return id === "box" || id === "blanket" || id === "phones" ? id : undefined;
@@ -1026,21 +1055,53 @@ function respondToTreat(line: string, kind: string, target: string, follow: stri
   const card = target ? liveCards.value.find(c => c.id === target) : liveCards.value[0];
   if (!card || drag || roamingIds.value.length || playingIds.value.size) return;
   window.clearTimeout(followTimer);
+  stolenFrom.value = "";
+  stolenGift.value = "";
   treatTarget.value = target;
   treatKind.value = kind;
+  treatNonce.value++;
   window.clearTimeout(reactionTimer);
-  reactionTimer = window.setTimeout(() => { treatTarget.value = ""; }, 4200);
+  reactionTimer = window.setTimeout(() => { treatTarget.value = ""; stolenFrom.value = ""; }, 4200);
   talk.stop();
   if (target && card.kind === "neko") talk.treatMood(kind);
   talk.sayLine(card, line);
   talk.scheduleAfterGreeting();
   const mate = liveCards.value.find(c => c.kind !== card.kind);
-  if (follow && mate) {
+  const isWandCatch = kind === "wandCatch";
+  const isWandMiss = kind === "wandMiss";
+  const canSteal = mate && (kind === "pudding" || kind === "matcha" || kind === "fish") && Math.random() < .22;
+  if ((follow || canSteal || isWandCatch || isWandMiss) && mate) {
     followTimer = window.setTimeout(() => {
       if (drag || aiming || roamingIds.value.length || show.isPlaying() || document.hidden ||
           speech.value !== line || !liveCards.value.some(c => c.id === mate.id) ||
           !liveCards.value.some(c => c.id === target)) return;
-      talk.sayLine(mate, follow);
+      if (isWandCatch) {
+        treatTarget.value = mate.id;
+        treatKind.value = "wandCatch";
+        treatNonce.value++;
+        window.clearTimeout(reactionTimer);
+        reactionTimer = window.setTimeout(() => { treatTarget.value = ""; }, 1900);
+        talk.sayLine(mate, follow);
+      } else if (isWandMiss) {
+        talk.sayLine(mate, "扑得很认真了喵。。。羽毛下次一定抓得到。");
+      } else if (canSteal) {
+        treatTarget.value = mate.id;
+        treatKind.value = "steal";
+        stolenFrom.value = target;
+        stolenGift.value = kind;
+        treatNonce.value++;
+        window.clearTimeout(reactionTimer);
+        reactionTimer = window.setTimeout(() => { treatTarget.value = ""; stolenFrom.value = ""; stolenGift.value = ""; }, 3200);
+        const thiefLine = kind === "fish" ? "欸嘿，小魚干我先叼走喵！" : kind === "pudding" ? "布丁我也要一口！趁現在喵！" : "抹茶給我留一口！我來搶喵！";
+        talk.sayLine(mate, thiefLine);
+        window.setTimeout(() => {
+          if (speech.value === thiefLine && liveCards.value.some(item => item.id === target)) {
+            talk.sayLine(card, "欸！那是我剛收到的，分我一點也不行喵？");
+          }
+        }, 1050);
+      } else {
+        talk.sayLine(mate, follow);
+      }
     }, 2150);
   }
 }

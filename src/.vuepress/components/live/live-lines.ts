@@ -3054,7 +3054,7 @@ export const CHAT_MOMENTS: readonly ChatMoment[] = [
     when: (mood) => memeReady(mood) && mood.count === 2,
     meme: true,
     turns: [
-      { by: "neko", line: "我们比谁先眨眼喵", act: "knock" },
+      { by: "neko", line: "我们比谁先眨眼喵", act: "slowBlink" },
       { by: "online", line: "是你先眨的" },
       { by: "neko", line: "那是风喵" },
     ],

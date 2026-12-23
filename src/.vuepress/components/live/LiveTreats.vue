@@ -52,7 +52,7 @@ import TreatPixel from "./TreatPixel.vue";
 const props = defineProps<{ cards: { id: string; kind: string }[];
   hit: (x: number, y: number) => string;
   busy: boolean; days: number; streak: number; tick: number }>();
-const emit = defineEmits<{ respond: [line: string, gift: Gift, target: string, follow: string];
+const emit = defineEmits<{ respond: [line: string, gift: string, target: string, follow: string];
   aim: [moving: boolean, target: string, x: number, y: number, wand: boolean] }>();
 const groups = ["零食", "玩具", "休息"];
 const group = ref(0);
@@ -153,6 +153,14 @@ function drop(e: PointerEvent) {
   cancel();
   if (props.busy) return;
   const to = p.moving ? props.hit(e.clientX,e.clientY) : target.value?.id;
+  if (p.gift === "wand" && p.moving) {
+    if (to) {
+      emit("respond", "扑到了！羽毛被我按住了喵！", "wandCatch", to, "我也要玩！");
+    } else {
+      emit("respond", "扑空啦！羽毛从爪尖溜走了，再来一次喵。", "wandMiss", target.value?.id ?? "", "");
+    }
+    return;
+  }
   if (to) give(p.gift, to);
   else emit("respond", "我在这边喵。。。差一点！", p.gift, "", "");
 }
@@ -163,37 +171,78 @@ function clickGift(e: MouseEvent, id: Gift) {
 function escape(e: KeyboardEvent) { if (e.key === "Escape") cancel(); }
 watch(() => props.busy, busy => { if (busy) cancel(); });
 
-const scenes = {
-  mint: ["兴奋得原地蹦了两下", "这包先别收走。。。我再闻一下！"],
-  wand: ["盯住了羽毛", "抓到了！这次不许说我扑空喵。"],
-  box: ["只露出一对耳朵", "这里没有猫，只有一箱空气。"],
-  phones: ["跟着节拍点头", "左耳给你。副歌要来啦！"],
-  coffee: ["一下子清醒了", "醒了醒了！谁把我的糖换成盐了？"],
+const scenes: Record<Gift, Array<[string, string, string?]>> = {
+  pudding: [
+    ["先把焦糖舔干净了", "布丁还没吃，盖子已经被我舔亮了喵。"],
+    ["小勺子挖了个圆圆的坑", "这口要慢慢吃，甜味要留久一点喵。"],
+    ["抱着布丁不肯松爪", "你也想吃？那我分你一点点。。。真的只有一点喵。"],
+  ],
+  matcha: [
+    ["耳朵被冰得抖了一下", "嘶——冰到鼻尖了！不过抹茶味好香喵。"],
+    ["小心地舔了一小口", "先含一会儿再咽下去，凉凉的好舒服喵。"],
+    ["把冰淇淋举高躲太阳", "快点吃，不然要化成抹茶牛奶了喵！"],
+  ],
+  fish: [
+    ["把小鱼干掰成了两半", "这半截有尾巴，归我喵！", "上次也是你挑的尾巴！"],
+    ["咔嚓咔嚓嚼得很认真", "听见没有？这是小鱼干在夸我喵。"],
+    ["把小鱼干藏进爪子底下", "我没有藏起来，只是在替你保管喵。"],
+  ],
+  mint: [
+    ["兴奋得原地蹦了两下", "这包先别收走。。。我再闻一下！"],
+    ["鼻尖追着猫薄荷转了一圈", "刚才那片叶子是不是在动？我再确认一次喵。"],
+    ["在地上滚了半圈", "我很冷静。。。只是地板刚好很舒服喵。"],
+  ],
+  wand: [
+    ["盯住了羽毛", "抓到了！这次不许说我扑空喵。"],
+    ["压低身子悄悄瞄准", "三、二、一——咦，羽毛怎么跑到那边了喵？"],
+    ["扑出去又轻巧落地", "这次是我故意没抓住的，再来一次喵！"],
+  ],
+  box: [
+    ["只露出一对耳朵", "这里没有猫，只有一箱空气。"],
+    ["把纸箱转了一圈才钻进去", "尺寸刚刚好！尾巴先放外面也算进去喵。"],
+    ["从纸箱另一边探出头", "咦？这个洞通到哪里？你也来看看喵。"],
+  ],
+  phones: [
+    ["跟着节拍点头", "左耳给你。副歌要来啦！"],
+    ["听到喜欢的地方竖起耳朵", "这段再放一次，我要记住节奏喵。"],
+    ["轻轻晃着尾巴打拍子", "别告诉在线猫猫，我偷偷把音量调大了喵。"],
+  ],
+  coffee: [
+    ["一下子清醒了", "醒了醒了！谁把我的糖换成盐了？"],
+    ["闻了一下咖啡香", "闻起来像大人，喝起来还是给我牛奶喵。"],
+    ["捧着杯子暖爪爪", "这杯先放一会儿，太烫了我可不逞强喵。"],
+  ],
+  blanket: [
+    ["把尾巴也塞进了被窝", "晚安喵。。。你也早点睡。"],
+    ["把被角压在爪子下面", "这个位置刚刚好，不许偷偷把被子拿走喵。"],
+    ["缩成一团，只剩耳朵露在外面", "我只眯一小会儿。。。真的只是一小会儿喵。"],
+  ],
+};
+const pickScene = (id: Gift): [string, string, string?] => {
+  const options = scenes[id];
+  return options[Math.floor(Math.random() * options.length)] ?? options[0]!;
 };
 function give(id: Gift, to: string) {
   const cat = props.cards.find(c => c.id === to);
   if (props.busy || !cat) return;
-  let follow = "";
   const now = new Date();
   const day = localDay(now);
-  const same = last.value?.snack === id;
-  if (id !== "pudding" && id !== "matcha" && id !== "fish" && id !== "blanket") {
-    [action.value, reply.value] = scenes[id];
-  } else if (id === "blanket") {
-    action.value = "把尾巴也塞进了被窝";
-    reply.value = now.getHours() >= 22 || now.getHours() < 7
-      ? "晚安喵。。。你也早点睡。" : "帮我看着点群，我眯五分钟。。。";
-  } else {
-    const full = same && last.value?.day === day;
-    action.value = full ? "小心地把第二份收好" : id === "pudding" ? "舔掉了勺子上的焦糖" : "耳朵被冰得抖了一下";
-    reply.value = full ? "还有一份？！这份留给你喵。"
-      : same && last.value?.day === day - 1 ? "跟昨天一样的！你还记得呀喵。"
-      : id === "pudding" ? "等一下。。。盖子上的焦糖也要！" : "好冰好冰。。。再来一口喵！";
-    if (id === "fish") {
-      action.value = "把小鱼干掰成了两半";
-      reply.value = "这半截有尾巴，归我喵！";
-      follow = "上次也是你挑的尾巴！";
-    } else if (cat.kind === "online") {
+  const [scene, line, extra] = pickScene(id);
+  action.value = scene;
+  reply.value = line;
+  let follow = extra ?? "";
+  if (id === "blanket" && now.getHours() >= 7 && now.getHours() < 22) {
+    reply.value = Math.random() < .5 ? "帮我看着点群，我眯五分钟。。。" : "白天也可以休息嘛，叫我吃饭再醒喵。";
+  }
+  if (id === "pudding" || id === "matcha" || id === "fish") {
+    const same = last.value?.snack === id;
+    if (same && last.value?.day === day) {
+      action.value = "小心地把第二份收好";
+      reply.value = Math.random() < .5 ? "还有一份？！这份留给你喵。" : "今天已经吃过一份啦。。。不过这口不许浪费喵。";
+    } else if (same && last.value?.day === day - 1) {
+      reply.value = Math.random() < .5 ? "跟昨天一样的！你还记得呀喵。" : "昨天也是这个味道。。。你很会挑喵。";
+    }
+    if (cat.kind === "online" && id !== "fish") {
       reply.value = id === "pudding" ? "给我的？那我先吃焦糖啦！" : "抹茶的！我先舔一口。。。";
       follow = id === "pudding" ? "等等！盖子留给我喵！" : "说好一口的，怎么少了一半？";
     }

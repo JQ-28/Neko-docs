@@ -811,7 +811,8 @@ html.dark .home-live-roamer {
    再加 .home-live-slot 一层是为了压过它自己那份 transition，又不影响别处用到这个组件的地方 */
 .home-live-card,
 .home-live-slot :deep(.home-online) {
-  transform: perspective(720px) rotateX(calc(var(--look-y, 0) * -3.5deg))
+  transform: translate3d(var(--follow-x, 0px), var(--follow-y, 0px), 0)
+    perspective(720px) rotateX(calc(var(--look-y, 0) * -3.5deg))
     rotateY(calc(var(--look-x, 0) * 3.5deg));
   transition: rotate 0.3s var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
     scale 0.3s var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
@@ -1567,7 +1568,7 @@ html.dark .home-live-avatar {
 }
 
 .home-live-slot--right.is-playing[data-play="mimic"] {
-  animation-delay: 0.15s;
+  animation-name: neko-play-mimic-follow;
 }
 
 /* 一起看出去：不镜像，两张卡朝同一方向偏头，像同时望见画面外那个人 */
@@ -1607,9 +1608,11 @@ html.dark .home-live-avatar {
 }
 
 /* 慢慢眨眼：整体很轻地压一下再松开，就当是眯了眯眼 */
-.home-live-slot.is-playing[data-play="slowBlink"] {
-  animation: neko-play-slow-blink 1.6s var(--play-ease);
+.home-live-slot.is-playing[data-play="slowBlink"] .home-live-avatar,
+.home-live-slot.is-playing[data-play="slowBlink"] :deep(.home-online-avatar) {
+  animation: neko-avatar-blink 1.6s var(--play-ease);
 }
+
 
 /* 侧身让一下：往旁边挪开，让出路，过一会儿再挪回来 */
 .home-live-slot.is-playing[data-play="stepAside"] {
@@ -2126,8 +2129,8 @@ html.dark .home-live-avatar {
 }
 
 /* 拉开又合拢：先贴到最近合成一团，停一下再慢慢散开 */
-.home-live-slot.is-playing[data-play="starShape"] {
-  animation: neko-play-star-shape 5s var(--play-ease);
+.home-live-slot.is-playing[data-play="warmHuddle"] {
+  animation: neko-play-warm-huddle 5s var(--play-ease);
 }
 
 /* 列队绕场：前面一只带队绕一圈，后面一只慢半拍跟着 */
@@ -2566,27 +2569,32 @@ html.dark .home-live-avatar {
   }
 }
 
-/* 合成一团：贴到最近、贴住不动，中间那一长段就是「挨着」
-   （没往反方向退：卡片外侧还剩多少地方脚本没量过，往外退有出屏风险） */
-@keyframes neko-play-star-shape {
+/* 靠拢取暖：先互相挤过去，贴住停一会儿，再慢慢各退回一点 */
+@keyframes neko-play-warm-huddle {
   0%,
   100% {
-    transform: translate(0, 0) rotate(0deg);
+    transform: translate(0, 0) rotate(0deg) scale(1);
   }
 
-  30% {
-    transform: translate(calc(var(--meet-x) * 0.44), calc(var(--meet-y) * 0.44))
-      rotate(calc(6deg * var(--play-dir)));
+  18% {
+    transform: translate(calc(var(--meet-x) * 0.16), calc(var(--meet-y) * 0.16))
+      rotate(calc(2deg * var(--play-dir))) scale(1.01);
   }
 
-  54% {
-    transform: translate(calc(var(--meet-x) * 0.42), calc(var(--meet-y) * 0.42))
-      rotate(calc(5deg * var(--play-dir)));
+  38%,
+  58% {
+    transform: translate(calc(var(--meet-x) * 0.34), calc(var(--meet-y) * 0.34))
+      rotate(calc(4deg * var(--play-dir))) scale(1.025);
   }
 
-  78% {
-    transform: translate(calc(var(--meet-x) * 0.12), calc(var(--meet-y) * 0.12))
-      rotate(calc(1deg * var(--play-dir)));
+  68% {
+    transform: translate(calc(var(--meet-x) * 0.3), calc(var(--meet-y) * 0.3 + 2px))
+      rotate(calc(2deg * var(--play-dir))) scale(1.01);
+  }
+
+  88% {
+    transform: translate(calc(var(--meet-x) * 0.06), calc(var(--meet-y) * 0.06))
+      rotate(0deg) scale(1);
   }
 }
 
@@ -4903,12 +4911,22 @@ html.dark .home-live-avatar {
 @keyframes neko-play-lean {
   0%,
   100% {
-    transform: translateX(0) rotate(0deg);
+    transform: translate(0, 0) rotate(0deg) scale(1);
   }
 
-  30%,
-  70% {
-    transform: translateX(calc(7px * var(--play-dir))) rotate(calc(1.2deg * var(--play-dir)));
+  24% {
+    transform: translate(calc(var(--meet-x) * 0.14), calc(var(--meet-y) * 0.14))
+      rotate(calc(1deg * var(--play-dir))) scale(1.01);
+  }
+
+  46%,
+  62% {
+    transform: translate(calc(var(--meet-x) * 0.24), calc(var(--meet-y) * 0.24))
+      rotate(calc(2deg * var(--play-dir))) scale(1.015);
+  }
+
+  82% {
+    transform: translate(calc(var(--meet-x) * 0.04), calc(var(--meet-y) * 0.04)) rotate(0deg) scale(1);
   }
 }
 
@@ -4916,12 +4934,22 @@ html.dark .home-live-avatar {
 @keyframes neko-play-pass-give {
   0%,
   100% {
-    transform: translateX(0);
+    transform: translate(0, 0) rotate(0deg);
   }
 
-  35%,
-  60% {
-    transform: translateX(calc(12px * var(--play-dir))) rotate(calc(2deg * var(--play-dir)));
+  32% {
+    transform: translate(calc(var(--meet-x) * 0.2), calc(var(--meet-y) * 0.2 - 2px))
+      rotate(calc(2deg * var(--play-dir)));
+  }
+
+  48%,
+  62% {
+    transform: translate(calc(var(--meet-x) * 0.28), calc(var(--meet-y) * 0.28))
+      rotate(calc(1deg * var(--play-dir)));
+  }
+
+  82% {
+    transform: translate(calc(var(--meet-x) * 0.06), calc(var(--meet-y) * 0.06)) rotate(0deg);
   }
 }
 
@@ -4929,32 +4957,81 @@ html.dark .home-live-avatar {
 @keyframes neko-play-pass-take {
   0%,
   100% {
-    transform: translateX(0);
+    transform: translate(0, 0) scale(1);
   }
 
-  35%,
-  60% {
-    transform: translateX(calc(4px * var(--play-dir)));
+  38% {
+    transform: translate(calc(var(--meet-x) * 0.1), calc(var(--meet-y) * 0.1)) scale(1.02);
+  }
+
+  54%,
+  66% {
+    transform: translate(calc(var(--meet-x) * 0.18), calc(var(--meet-y) * 0.18)) scale(0.98);
+  }
+
+  84% {
+    transform: translate(calc(var(--meet-x) * 0.04), calc(var(--meet-y) * 0.04)) scale(1);
   }
 }
 
-/* 学：上下两下，谁先谁后交给 animation-delay */
+/* 模仿：左边先摇两下，右边稍后照着重复，动作之间有停顿才能看出在学 */
 @keyframes neko-play-mimic {
   0%,
   100% {
-    transform: translate(0, 0);
+    transform: translate(0, 0) rotate(0deg);
+  }
+
+  14% {
+    transform: translate(calc(3px * var(--play-dir)), -4px) rotate(calc(4deg * var(--play-dir)));
   }
 
   25% {
-    transform: translate(calc(2px * var(--play-dir)), -4px);
+    transform: translate(calc(-2px * var(--play-dir)), 0) rotate(calc(-3deg * var(--play-dir)));
   }
 
-  50% {
-    transform: translate(0, 0);
+  36%,
+  53% {
+    transform: translate(0, 0) rotate(0deg);
   }
 
-  75% {
-    transform: translate(calc(2px * var(--play-dir)), -4px);
+  67% {
+    transform: translate(calc(3px * var(--play-dir)), -4px) rotate(calc(4deg * var(--play-dir)));
+  }
+
+  78% {
+    transform: translate(calc(-2px * var(--play-dir)), 0) rotate(calc(-3deg * var(--play-dir)));
+  }
+
+  89% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+}
+
+@keyframes neko-play-mimic-follow {
+  0%,
+  38%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+
+  53% {
+    transform: translate(calc(3px * var(--play-dir)), -4px) rotate(calc(4deg * var(--play-dir)));
+  }
+
+  64% {
+    transform: translate(calc(-2px * var(--play-dir)), 0) rotate(calc(-3deg * var(--play-dir)));
+  }
+
+  76% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+
+  87% {
+    transform: translate(calc(3px * var(--play-dir)), -4px) rotate(calc(4deg * var(--play-dir)));
+  }
+
+  94% {
+    transform: translate(calc(-2px * var(--play-dir)), 0) rotate(calc(-3deg * var(--play-dir)));
   }
 }
 
@@ -5082,24 +5159,22 @@ html.dark .home-live-avatar {
   }
 }
 
-/* 慢慢眨眼：整张卡很轻地压一下再松开 —— 幅度只有 3%，比真的缩下去含蓄 */
-@keyframes neko-play-slow-blink {
+/* 眨眼：头像轻轻压扁两次，分开停顿，读起来像慢眨而不是整张卡下沉 */
+@keyframes neko-avatar-blink {
   0%,
+  20%,
   100% {
-    transform: translate(0, 0) scale(1, 1);
+    transform: scaleY(1);
   }
 
-  30% {
-    transform: translate(0, 1px) scale(1, 0.985);
+  35%,
+  43% {
+    transform: scaleY(0.68);
   }
 
-  46%,
-  62% {
-    transform: translate(0, 2px) scale(1, 0.97);
-  }
-
-  80% {
-    transform: translate(0, 0) scale(1, 1);
+  58%,
+  66% {
+    transform: scaleY(0.72);
   }
 }
 
@@ -5434,21 +5509,25 @@ html.dark .home-live-avatar {
 /* 原地转一圈：转满 360 后保持住，末帧再落回 0 ——
    末帧若直接从 360 回到 0，浏览器会倒着转回去，看着像被倒带 */
 @keyframes neko-play-spin-turn {
-  0% {
-    transform: rotate(0deg) scale(1);
-  }
-
-  34% {
-    transform: rotate(calc(150deg * var(--play-dir))) scale(0.96);
-  }
-
-  52% {
-    transform: rotate(calc(210deg * var(--play-dir))) scale(0.98);
-  }
-
-  82%,
+  0%,
   100% {
-    transform: rotate(calc(360deg * var(--play-dir))) scale(1);
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+
+  14% {
+    transform: translate(0, 3px) rotate(0deg) scale(1.04, 0.94);
+  }
+
+  48% {
+    transform: translate(0, -5px) rotate(calc(180deg * var(--play-dir))) scale(0.96, 1.04);
+  }
+
+  72% {
+    transform: translate(0, 0) rotate(calc(330deg * var(--play-dir))) scale(1.02, 0.98);
+  }
+
+  86% {
+    transform: translate(0, 0) rotate(calc(360deg * var(--play-dir))) scale(1, 1);
   }
 }
 
@@ -6021,15 +6100,124 @@ html.dark .home-live-avatar {
   left: 32px;
   top: -15px;
   z-index: 6;
+  width: 72px;
+  height: 44px;
   filter: drop-shadow(0 1px 1px #54325266);
   pointer-events: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .treat-reaction { animation: treat-rise .45s var(--ease-out, ease-out); }
+.treat-reaction-icon {
+  position: absolute;
+  left: 24px;
+  top: 8px;
 }
-@keyframes treat-rise {
-  from { transform: translateY(9px) scale(.5); opacity: 0; }
-  to { transform: translateY(0) scale(1); opacity: 1; }
+.treat-reaction--blanket .treat-reaction-icon,
+.treat-reaction--steal .treat-reaction-icon {
+  left: 24px;
+  top: 8px;
+}
+.treat-reaction--steal .treat-steal-icon {
+  filter: drop-shadow(0 0 5px #ffca66);
+}
+.treat-reaction--stolen .treat-reaction-icon {
+  left: 24px;
+  top: 8px;
+  filter: grayscale(.55) opacity(.75);
+}
+.treat-miss-mark {
+  position: absolute;
+  left: 26px;
+  top: -2px;
+  color: #77728a;
+  font: 700 27px/1 sans-serif;
+}
+.treat-reaction--wand-catch .treat-reaction-icon {
+  filter: drop-shadow(0 0 5px #ffca66);
+}
+.treat-reaction--wand-miss .treat-miss-mark {
+  color: #77728a;
+}
+.treat-reaction--heart :deep(.treat-heart) {
+  position: absolute;
+  left: 24px;
+  top: 8px;
+  transform-origin: 50% 90%;
+}
+.treat-reaction--heart :deep(.treat-heart--1) {
+  --heart-x: -22px;
+  --heart-y: 1px;
+  --heart-scale: .72;
+  --heart-delay: 0s;
+}
+.treat-reaction--heart :deep(.treat-heart--2) {
+  --heart-x: 0px;
+  --heart-y: -7px;
+  --heart-scale: 1;
+  --heart-delay: .08s;
+}
+.treat-reaction--heart :deep(.treat-heart--3) {
+  --heart-x: 22px;
+  --heart-y: 4px;
+  --heart-scale: .62;
+  --heart-delay: .16s;
+}
+.home-live-slot[data-treat="matcha"]::before {
+  position: absolute;
+  inset: -8px;
+  z-index: 5;
+  border: 2px solid #9edcff;
+  border-radius: 18px;
+  box-shadow: 0 0 0 3px #d9f5ff66, 0 0 18px #8ddcff99;
+  content: "";
+  pointer-events: none;
+}
+.home-live-slot[data-treat="matcha"]::after {
+  position: absolute;
+  inset: -2px;
+  z-index: 5;
+  border-radius: 20px;
+  background: linear-gradient(135deg, transparent 18%, #e9fbff99 19%, transparent 22%, transparent 72%, #a9eaff77 73%, transparent 76%);
+  content: "";
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .treat-reaction--heart :deep(.treat-heart) {
+    animation: treat-heart-rise .82s var(--ease-out, ease-out) var(--heart-delay) both;
+  }
+  .treat-reaction--matcha .treat-reaction-icon {
+    animation: treat-frost-icon .7s var(--ease-out, ease-out) both;
+  }
+  .home-live-slot[data-treat="matcha"]::before {
+    animation: treat-frost-in .72s var(--ease-out, ease-out) both;
+  }
+  .home-live-slot[data-treat="matcha"]::after {
+    animation: treat-frost-sheen 1.25s ease-out .08s both;
+  }
+}
+@keyframes treat-heart-rise {
+  0% { opacity: 0; transform: translate(var(--heart-x), 9px) scale(.35); }
+  24% { opacity: 1; transform: translate(var(--heart-x), -1px) scale(var(--heart-scale)); }
+  100% { opacity: 0; transform: translate(var(--heart-x), -25px) scale(calc(var(--heart-scale) * .82)); }
+}
+@keyframes treat-frost-icon {
+  0% { opacity: 0; transform: translateY(10px) scale(.45) rotate(-18deg); }
+  45% { opacity: 1; transform: translateY(-2px) scale(1.12) rotate(8deg); }
+  100% { opacity: .82; transform: translateY(-1px) scale(1) rotate(0); }
+}
+@keyframes treat-frost-in {
+  0% { opacity: 0; transform: scale(.92); }
+  45% { opacity: .95; transform: scale(1.02); }
+  100% { opacity: .55; transform: scale(1); }
+}
+@keyframes treat-frost-sheen {
+  0% { opacity: 0; transform: translateX(-15%) rotate(-4deg); }
+  35% { opacity: .85; }
+  100% { opacity: 0; transform: translateX(15%) rotate(4deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-live-slot[data-treat="matcha"]::before,
+  .home-live-slot[data-treat="matcha"]::after {
+    opacity: .55;
+  }
 }
 .home-live-slot[data-aim] {
   outline: 2px dashed var(--vp-c-accent, #096dd9);

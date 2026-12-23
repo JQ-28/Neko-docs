@@ -124,7 +124,7 @@ export const PLAY_SCRIPTS: readonly PlayScript[] = [
   { name: "tunnelRun", durationMs: 5600, withPeek: false, big: true },
   { name: "swingPair", durationMs: 6100, withPeek: false, big: true },
   { name: "duetBow", durationMs: 4200, withPeek: false, big: true },
-  { name: "starShape", durationMs: 5000, withPeek: false, big: true },
+  { name: "warmHuddle", durationMs: 5000, withPeek: false, big: true },
   { name: "paradeLoop", durationMs: 6500, withPeek: false, big: true },
 ];
 
