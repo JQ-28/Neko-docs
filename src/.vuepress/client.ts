@@ -72,6 +72,7 @@ export default defineClientConfig({
     app.component("QQVoice", QQVoice);
     app.component("QQImage", QQImage);
     app.component("TimelineGallery", defineAsyncComponent(() => import("./components/TimelineGallery.vue")));
+    app.component("GalleryTimeline", defineAsyncComponent(() => import("./components/GalleryTimeline.vue")));
     app.component("ApplyForm", defineAsyncComponent(() => import("./components/ApplyForm.vue")));
     app.component("CopyCommand", CopyCommand);
     app.component("CommandCheatsheet", defineAsyncComponent(() => import("./components/CommandCheatsheet.vue")));

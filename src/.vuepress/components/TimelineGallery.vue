@@ -1,308 +1,288 @@
 <template>
-  <div class="timeline-item">
-    <div class="timeline-marker">
-      <div class="timeline-dot"></div>
-    </div>
+  <article ref="root" class="timeline-item" :data-year="year" :data-date="date">
+    <div class="timeline-marker" aria-hidden="true"><span class="timeline-dot"></span></div>
     <div class="timeline-content">
-      <div class="timeline-date">{{ date }}</div>
-      <div class="timeline-images">
-      <slot></slot>
+      <time class="timeline-date">{{ date }}</time>
+      <div class="timeline-images"><slot /></div>
     </div>
-    </div>
-  </div>
+  </article>
 </template>
 
-<script>
-export default {
-  mounted() {
-    // 为所有图片添加描述浮层包装
-    const images = this.$el.querySelectorAll('.timeline-images img');
-    images.forEach(img => {
-      if (!img.parentElement.classList.contains('img-wrapper')) {
-        const wrapper = document.createElement('div');
-        wrapper.className = 'img-wrapper';
-        img.parentNode.insertBefore(wrapper, img);
-        wrapper.appendChild(img);
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
 
-        const overlay = document.createElement('div');
-        overlay.className = 'img-overlay';
-        overlay.textContent = img.alt || '';
-        wrapper.appendChild(overlay);
-      }
-    });
-  }
+const props = defineProps<{ date: string; tags?: string }>();
+const year = computed(() => props.date.slice(0, 4));
+const root = ref<HTMLElement | null>(null);
+
+function labelsFor(image: HTMLImageElement): string[] {
+  return (image.dataset.tags ?? props.tags ?? '未标注')
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter(Boolean)
+    .map((tag) => `#${tag}`);
 }
-</script>
 
-<script setup>
-defineProps({
-  date: {
-    type: String,
-    required: true
-  }
-})
+onMounted(() => {
+  const container = root.value?.querySelector('.timeline-images');
+  if (!container) return;
+
+  const images = Array.from(container.querySelectorAll<HTMLImageElement>('img'))
+    .filter((image) => !image.closest('.gallery-emotes'));
+  const notes = Array.from(container.querySelectorAll<HTMLElement>(':scope > p'));
+  if (!images.length) return;
+
+  const perImage = notes.length === images.length;
+  images.forEach((image, index) => {
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    const note = notes[perImage ? index : 0] ?? document.createElement('p');
+    if (!notes.length) note.textContent = '创作方式未标注，来源未记录。';
+    const wrapper = document.createElement('div');
+    wrapper.className = 'timeline-image';
+    wrapper.setAttribute('data-gallery-image', '');
+    image.parentNode?.insertBefore(wrapper, image);
+    wrapper.appendChild(image);
+
+    const overlay = document.createElement('div');
+    overlay.className = 'image-meta';
+    overlay.setAttribute('role', 'group');
+    overlay.setAttribute('data-gallery-meta', '');
+    overlay.setAttribute('aria-label', `${image.alt || props.date} 的创作说明`);
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'image-tags';
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', `查看 ${image.alt || props.date} 的创作说明`);
+    labelsFor(image).forEach((label) => {
+      const tag = document.createElement('span');
+      tag.className = 'image-tag';
+      tag.textContent = label;
+      toggle.appendChild(tag);
+    });
+
+    const details = document.createElement('div');
+    details.className = 'image-details';
+    details.appendChild(note.cloneNode(true));
+    toggle.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const expanded = !wrapper.classList.contains('is-open');
+      wrapper.classList.toggle('is-open', expanded);
+      wrapper.classList.toggle('is-dismissed', !expanded);
+      toggle.setAttribute('aria-expanded', String(expanded));
+    });
+    wrapper.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'touch') return;
+      wrapper.classList.remove('is-open', 'is-dismissed');
+      toggle.setAttribute('aria-expanded', 'false');
+    });
+    overlay.append(toggle, details);
+    wrapper.appendChild(overlay);
+  });
+
+  notes.forEach((note) => note.remove());
+});
+
 </script>
 
 <style scoped>
 .timeline-item {
-  display: flex;
-  margin-bottom: 40px;
   position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 11px;
 }
 
 .timeline-marker {
-  position: relative;
-  margin-right: 30px;
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  flex: none;
+  justify-content: center;
+  width: 13px;
+  min-height: 30px;
+  padding-top: 7px;
 }
 
 .timeline-dot {
-  width: 16px;
-  height: 16px;
-  background: linear-gradient(135deg, #f9bdeb 0%, #c5d8f8 100%);
-  border-radius: 50%;
-  box-shadow: 0 0 0 4px rgba(249, 189, 235, 0.2);
   position: relative;
-  z-index: 2;
-  transition: all 0.3s ease;
-  animation: pulse 2s ease-in-out infinite;
-}
-
-.timeline-dot::before {
-  content: '';
-  position: absolute;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 2px;
-  height: 100px;
-  background: linear-gradient(180deg, 
-    rgba(249, 189, 235, 0.3) 0%, 
-    rgba(197, 216, 248, 0.3) 50%,
-    rgba(232, 213, 248, 0.3) 100%
-  );
-  z-index: -1;
-}
-
-.timeline-item:hover .timeline-dot {
-  transform: scale(1.3);
-  box-shadow: 0 0 0 8px rgba(249, 189, 235, 0.4);
-  animation: none;
-}
-
-@keyframes pulse {
-  0%, 100% {
-    box-shadow: 0 0 0 4px rgba(249, 189, 235, 0.2);
-  }
-  50% {
-    box-shadow: 0 0 0 8px rgba(249, 189, 235, 0.1);
-  }
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  border: 2px solid color-mix(in srgb, #bd8ce8 58%, var(--neko-card, #fff));
+  border-radius: 50%;
+  background: var(--neko-card, #fff);
+  box-shadow: 0 0 0 3px color-mix(in srgb, #bd8ce8 13%, transparent);
 }
 
 .timeline-content {
   flex: 1;
-  animation: fadeInUp 0.6s ease;
+  min-width: 0;
+  overflow: visible;
+  border: 1px solid var(--neko-edge, #dfe3f1);
+  border-radius: 15px;
+  background: var(--neko-card, #fff);
+  box-shadow: var(--neko-lift, 0 4px 16px #4646900b);
 }
 
 .timeline-date {
-  font-size: 18px;
-  font-weight: 600;
-  color: #f9bdeb;
-  margin-bottom: 15px;
-  display: inline-block;
-  padding: 8px 16px;
-  background: linear-gradient(135deg, rgba(249, 189, 235, 0.1) 0%, rgba(197, 216, 248, 0.1) 100%);
-  border-radius: 20px;
-  border-left: 3px solid #f9bdeb;
-}
-
-/* 深色模式 - 日期 */
-html.dark .timeline-date {
-  color: #fdd6f1;
-  background: linear-gradient(135deg, rgba(249, 189, 235, 0.2) 0%, rgba(197, 216, 248, 0.2) 100%);
-  border-left-color: #fdd6f1;
+  display: block;
+  padding: 10px 13px 8px;
+  color: var(--neko-ink, #303757);
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .timeline-images {
   display: flex;
   flex-wrap: wrap;
-  gap: 15px;
-  padding: 20px;
-  background: rgba(255, 255, 255, 0.5);
-  border-radius: 15px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-  transition: all 0.3s ease;
   align-items: flex-start;
+  gap: 8px;
+  padding: 0 9px 11px;
 }
 
-/* 深色模式 - 图片容器 */
-html.dark .timeline-images {
-  background: rgba(0, 0, 0, 0.2);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-}
-
-.timeline-images:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 6px 20px rgba(249, 189, 235, 0.2);
-}
-
-html.dark .timeline-images:hover {
-  box-shadow: 0 6px 20px rgba(249, 189, 235, 0.4);
-}
-
-/* 图片包装器 */
-.timeline-images :deep(.img-wrapper) {
+.timeline-images :deep(.timeline-image) {
   position: relative;
-  overflow: hidden;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease;
-  flex-shrink: 0;
-}
-
-html.dark .timeline-images :deep(.img-wrapper) {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-}
-
-.timeline-images :deep(.img-wrapper:hover) {
-  transform: translateY(-5px) scale(1.03);
-  box-shadow: 0 6px 20px rgba(249, 189, 235, 0.4);
-  z-index: 10;
-}
-
-html.dark .timeline-images :deep(.img-wrapper:hover) {
-  box-shadow: 0 6px 20px rgba(249, 189, 235, 0.6);
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+  border: 1px solid color-mix(in srgb, var(--neko-edge, #dfe3f1) 72%, transparent);
+  border-radius: 9px;
+  isolation: isolate;
+  background: color-mix(in srgb, var(--neko-surface, #f5f8fe) 60%, transparent);
 }
 
 .timeline-images :deep(img) {
-  max-width: 100%;
-  height: auto;
   display: block;
-  transition: all 0.3s ease;
+  border-radius: 8px;
+  width: auto;
+  max-width: 100%;
+  max-height: 360px;
+  height: auto;
+  object-fit: contain;
+  cursor: zoom-in;
+  transition: filter 180ms ease;
 }
 
-/* 图片描述浮层 */
-.timeline-images :deep(.img-overlay) {
+.timeline-images :deep(.image-meta) {
   position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.8), transparent);
-  color: white;
-  padding: 15px 10px 10px;
-  font-size: 14px;
-  text-align: center;
-  opacity: 0;
-  transform: translateY(100%);
-  transition: all 0.3s ease;
+  right: 7px;
+  bottom: 7px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column-reverse;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 56px));
+  align-items: flex-end;
+  gap: 6px;
 }
 
-.timeline-images :deep(.img-wrapper:hover .img-overlay) {
-  opacity: 1;
-  transform: translateY(0);
+.timeline-images :deep(.image-tags) {
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.68);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.68);
+  box-shadow: 0 2px 10px rgba(35, 40, 70, 0.12);
+  color: #41445b;
+  font: inherit;
+  font-size: 0.68rem;
+  line-height: 1.2;
+  -webkit-backdrop-filter: blur(12px) saturate(1.35);
+  backdrop-filter: blur(12px) saturate(1.35);
+  cursor: pointer;
 }
 
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.timeline-images :deep(.image-tags[aria-expanded="true"]) {
+  border-color: rgba(126, 91, 176, 0.55);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 2px rgba(159, 122, 211, 0.22), 0 3px 12px rgba(35, 40, 70, 0.16);
 }
 
-/* 移动端适配 */
-@media (max-width: 768px) {
-  .timeline-item {
-    margin-bottom: 30px;
-  }
-
-  .timeline-marker {
-    margin-right: 15px;
-  }
-
-  .timeline-dot {
-    width: 12px;
-    height: 12px;
-    box-shadow: 0 0 0 3px rgba(249, 189, 235, 0.2);
-  }
-
-  .timeline-dot::before {
-    top: 12px;
-    height: 60px;
-  }
-  
-  .timeline-date {
-    font-size: 15px;
-    padding: 6px 12px;
-  }
-  
-  .timeline-images {
-    padding: 12px;
-    gap: 10px;
-    justify-content: center;
-  }
-
-  .timeline-images :deep(.img-overlay) {
-    font-size: 12px;
-    padding: 10px 8px 8px;
-  }
+.timeline-images :deep(.image-tag) {
+  padding: 3px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.78);
+  white-space: nowrap;
 }
 
-/* 小屏幕（手机竖屏）*/
+.timeline-images :deep(.image-tags:focus-visible) {
+  outline: 2px solid #7355a6;
+  outline-offset: 2px;
+}
+
+.timeline-images :deep(.image-details) {
+  display: none;
+  box-sizing: border-box;
+  width: min(320px, calc(100vw - 56px));
+  max-height: none;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  padding: 9px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 6px 22px rgba(24, 27, 48, 0.2);
+  color: #303247;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  text-align: left;
+  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+  backdrop-filter: blur(16px) saturate(1.35);
+}
+
+.timeline-images :deep(.image-details p) { margin: 0; }
+.timeline-images :deep(.image-details a) { color: #61499a; text-underline-offset: 2px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .timeline-images :deep(.image-meta:hover .image-details),
+  .timeline-images :deep(.image-tags:focus-visible ~ .image-details) { display: block; }
+}
+
+.timeline-images :deep(.timeline-image:hover),
+.timeline-images :deep(.timeline-image.is-open) { z-index: 5; }
+.timeline-images :deep(.timeline-image.is-open .image-details) { display: block; }
+.timeline-images :deep(.timeline-image.is-dismissed .image-details) { display: none !important; }
+
+:global(html.dark) .timeline-images :deep(.image-tags) {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(38, 39, 53, 0.72);
+  color: #f4f1ff;
+}
+
+:global(html.dark) .timeline-images :deep(.image-tag) {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(70, 69, 91, 0.72);
+}
+
+:global(html.dark) .timeline-images :deep(.image-details) {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(37, 38, 51, 0.92);
+  color: #f1efff;
+}
+
+:global(html.dark) .timeline-images :deep(.image-details a) { color: #c6abff; }
+
 @media (max-width: 480px) {
-  .timeline-item {
-    margin-bottom: 25px;
-  }
+  .timeline-content { border-radius: 12px; }
+  .timeline-date { padding: 8px 10px 7px; font-size: 0.9rem; }
+  .timeline-images { gap: 6px; padding: 0 7px 9px; }
+  .timeline-images :deep(img) { max-height: 280px; }
+  .timeline-images :deep(.image-meta) { right: 5px; bottom: 5px; max-width: calc(100vw - 38px); gap: 4px; }
+  .timeline-images :deep(.image-tags) { gap: 3px; padding: 3px; font-size: 0.62rem; }
+  .timeline-images :deep(.image-tag) { padding: 3px 5px; }
+  .timeline-images :deep(.image-details) { width: min(320px, calc(100vw - 54px)); max-height: none; padding: 8px 9px; font-size: 0.76rem; }
+}
 
-  .timeline-marker {
-    margin-right: 10px;
-  }
-
-  .timeline-dot {
-    width: 10px;
-    height: 10px;
-  }
-
-  .timeline-dot::before {
-    top: 10px;
-    height: 50px;
-  }
-
-  .timeline-date {
-    font-size: 14px;
-    padding: 5px 10px;
-  }
-
-  .timeline-images {
-    padding: 10px;
-    gap: 8px;
-    justify-content: center;
-  }
-
-  .timeline-images :deep(img) {
-    max-width: 150px;
-  }
-
-  .timeline-images :deep(.img-overlay) {
-    font-size: 11px;
-    padding: 8px 6px 6px;
-  }
-
-  /* 移动端触摸优化 */
-  .timeline-images :deep(.img-wrapper) {
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  /* 移动端也显示描述（点击） */
-  .timeline-images :deep(.img-wrapper:active .img-overlay) {
-    opacity: 1;
-    transform: translateY(0);
-  }
+@media (prefers-reduced-motion: reduce) {
+  .timeline-images :deep(img) { transition: none; }
 }
 </style>
-
