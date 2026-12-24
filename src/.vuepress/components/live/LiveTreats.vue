@@ -54,7 +54,7 @@ const props = defineProps<{ cards: { id: string; kind: string }[];
   busy: boolean; days: number; streak: number; tick: number }>();
 const emit = defineEmits<{ respond: [line: string, gift: string, target: string, follow: string];
   aim: [moving: boolean, target: string, x: number, y: number, wand: boolean] }>();
-const groups = ["零食", "玩具", "休息"];
+const groups = ["零食", "玩具", "休息", "加餐", "陪伴"];
 const group = ref(0);
 // glow 是极光的物品本色（RGB 三元组）；motion / dur / delay 让每张卡的极光各演各的，
 // 负延迟直接落在周期中段，三张卡并排时不会同频起步
@@ -68,10 +68,21 @@ const gifts = [
   { id: "phones", name: "耳机", glow: "112, 148, 255", motion: "orbit", dur: "6.6s", delay: "-0.5s" },
   { id: "coffee", name: "咖啡", glow: "156, 100, 62", motion: "breathe", dur: "7.8s", delay: "-3.1s" },
   { id: "blanket", name: "盖被子", glow: "152, 136, 236", motion: "drift", dur: "8.6s", delay: "-4.3s" },
+  { id: "catStick", name: "一根猫条", glow: "255, 113, 148", motion: "drift", dur: "5.8s", delay: "-1.3s" },
+  { id: "kibble", name: "一袋猫粮", glow: "84, 130, 199", motion: "roam", dur: "7.1s", delay: "-3.2s" },
+  { id: "noodles", name: "一份夜宵", glow: "255, 195, 88", motion: "breathe", dur: "6.8s", delay: "-0.7s" },
+  { id: "heart", name: "摸摸头", glow: "255, 154, 203", motion: "breathe", dur: "5.2s", delay: "-2.1s" },
+  { id: "cola", name: "一瓶可乐", glow: "216, 53, 106", motion: "orbit", dur: "6.1s", delay: "-0.9s" },
+  { id: "boba", name: "一杯奶茶", glow: "202, 141, 90", motion: "drift", dur: "7.6s", delay: "-4.2s" },
 ] as const;
 type Gift = typeof gifts[number]["id"];
-type Snack = "pudding" | "matcha" | "fish";
-type Meal = { day: number; snack: Snack };
+const memoryNames = {
+  pudding: "布丁", matcha: "抹茶冰淇淋", fish: "小鱼干",
+  catStick: "猫条", kibble: "猫粮", noodles: "夜宵", heart: "摸摸头", cola: "可乐", boba: "奶茶",
+} satisfies Partial<Record<Gift, string>>;
+type Meal = { day: number; snack: keyof typeof memoryNames };
+const remembered = (id: unknown): id is Meal["snack"] =>
+  typeof id === "string" && Object.hasOwn(memoryNames, id);
 const key = "neko-live-last-snack";
 const last = ref<Meal>();
 const action = ref("");
@@ -98,7 +109,7 @@ const memory = computed(() => {
   const meal = last.value;
   const age = meal && localDay(clock.value) - meal.day;
   if (meal && (age === 0 || age === 1)) {
-    const name = meal.snack === "fish" ? "小鱼干" : meal.snack === "pudding" ? "布丁" : "抹茶冰淇淋";
+    const name = memoryNames[meal.snack];
     return (age === 0 ? "今天收到了" : "还记得昨天的") + name;
   }
   if (props.streak > 1) return "连续见面 " + props.streak + " 天啦";
@@ -108,7 +119,7 @@ const memory = computed(() => {
 function sync() {
   try {
     const data = JSON.parse(localStorage.getItem(key) || "null");
-    last.value = Number.isInteger(data?.day) && ["pudding", "matcha", "fish"].includes(data.snack)
+    last.value = Number.isInteger(data?.day) && remembered(data.snack)
       ? data : undefined;
   } catch { last.value = undefined; }
 }
@@ -171,7 +182,8 @@ function clickGift(e: MouseEvent, id: Gift) {
 function escape(e: KeyboardEvent) { if (e.key === "Escape") cancel(); }
 watch(() => props.busy, busy => { if (busy) cancel(); });
 
-const scenes: Record<Gift, Array<[string, string, string?]>> = {
+type Scene = [action: string, line: string, follow?: string, onlineLine?: string];
+const scenes: Record<Gift, Scene[]> = {
   pudding: [
     ["先把焦糖舔干净了", "布丁还没吃，盖子已经被我舔亮了喵。"],
     ["小勺子挖了个圆圆的坑", "这口要慢慢吃，甜味要留久一点喵。"],
@@ -217,8 +229,26 @@ const scenes: Record<Gift, Array<[string, string, string?]>> = {
     ["把被角压在爪子下面", "这个位置刚刚好，不许偷偷把被子拿走喵。"],
     ["缩成一团，只剩耳朵露在外面", "我只眯一小会儿。。。真的只是一小会儿喵。"],
   ],
+  catStick: [
+    ["舔了舔鼻尖", "再挤挤，袋角还藏着一口喵！", "胡子上也有一口哦。", "猫条一开，我就上线啦！"],
+  ],
+  kibble: [
+    ["把小碗推了过来", "哗啦啦！是我最爱听的下饭曲喵。", "我的碗也到位啦！", "我来数猫粮！咔嚓。。。数到哪了？"],
+  ],
+  noodles: [
+    ["给你摆好了筷子", "夜宵你吃，我陪你等面凉喵。", "小心烫嘴呀。", "你慢慢吃面，我在线陪你守夜。"],
+  ],
+  heart: [
+    ["脑袋往掌心蹭了蹭", "呼噜噜。。。另一边耳朵也要喵。", "下一位是我！", "刚才掉线了一秒，舒服得闭眼啦。"],
+  ],
+  cola: [
+    ["耳朵跟着气泡动了动", "可乐你喝，啵啵声归我听喵！", "嘘，又冒泡啦。", "你喝可乐，我数泡泡，谁先结束呀？"],
+  ],
+  boba: [
+    ["把吸管递给了你", "奶茶给你，纸袋给我钻好不好喵？", "记得戳正中间！", "你喝奶茶，我盯着最后那颗珍珠！"],
+  ],
 };
-const pickScene = (id: Gift): [string, string, string?] => {
+const pickScene = (id: Gift): Scene => {
   const options = scenes[id];
   return options[Math.floor(Math.random() * options.length)] ?? options[0]!;
 };
@@ -227,9 +257,9 @@ function give(id: Gift, to: string) {
   if (props.busy || !cat) return;
   const now = new Date();
   const day = localDay(now);
-  const [scene, line, extra] = pickScene(id);
+  const [scene, line, extra, onlineLine] = pickScene(id);
   action.value = scene;
-  reply.value = line;
+  reply.value = cat.kind === "online" && onlineLine ? onlineLine : line;
   let follow = extra ?? "";
   if (id === "blanket" && now.getHours() >= 7 && now.getHours() < 22) {
     reply.value = Math.random() < .5 ? "帮我看着点群，我眯五分钟。。。" : "白天也可以休息嘛，叫我吃饭再醒喵。";
@@ -246,6 +276,8 @@ function give(id: Gift, to: string) {
       reply.value = id === "pudding" ? "给我的？那我先吃焦糖啦！" : "抹茶的！我先舔一口。。。";
       follow = id === "pudding" ? "等等！盖子留给我喵！" : "说好一口的，怎么少了一半？";
     }
+  }
+  if (remembered(id)) {
     last.value = { day, snack: id };
     try { localStorage.setItem(key, JSON.stringify(last.value)); } catch { /* 本页仍可互动 */ }
   }
@@ -273,7 +305,9 @@ onBeforeUnmount(() => {
 .note, .gifts { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .5rem; }
 .note { font-size: .9rem; margin-bottom: 10px; }
 .note span + span::before { content: "·"; margin-right: .5rem; }
-.choices { display: flex; justify-content: space-between; margin: 0 0 8px; align-items: center; }
+.choices { display: flex; flex-wrap: wrap; margin: 0 0 8px; align-items: center; }
+.choices [role=group] { display: grid; grid-template-columns: repeat(5, 1fr); }
+.choices .recipient { margin-left: auto; }
 /* 分类与收件人是纯文字按钮，不带底卡 */
 .choices button {
   font: inherit;
@@ -441,6 +475,8 @@ html.dark .gifts button:focus-visible {
   .gifts button:enabled:active { transform: none; }
 }
 @media (max-width: 540px) {
+  .choices [role=group] { width: 100%; }
+  .choices button { padding-inline: 3px; }
   .gifts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
   .gifts button { min-height: 60px; padding: 7px 4px; font-size: .84rem; }
   .gifts button[data-motion]::after { width: 84px; height: 84px; filter: blur(16px); }
