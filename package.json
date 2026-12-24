@@ -1,6 +1,15 @@
 {
   "name": "neko",
-  "description": "A project of vuepress-theme-hope",
+  "description": "Neko 项目文档站",
+  "private": true,
+  "homepage": "https://github.com/JQ-28/Neko-docs#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JQ-28/Neko-docs.git"
+  },
+  "bugs": {
+    "url": "https://github.com/JQ-28/Neko-docs/issues"
+  },
   "version": "2.0.0",
   "license": "MIT",
   "type": "module",
