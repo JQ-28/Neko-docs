@@ -62,6 +62,8 @@ export type ChatAct =
   | "startle"
   | "tussle"
   | "playDead"
+  | "boxHideSeek"
+  | "blanketPaw"
   | "spoon"
   | "tailSpin"
   | "roundChase"
@@ -4602,9 +4604,10 @@ export const CHAT_MOMENTS: readonly ChatMoment[] = [
   // 猫的日常：踩奶、舔毛、纸箱、追光点。台面上的两只本来就是猫，这一类不用梗也能立住
   ...([
     [
-      { by: "neko", line: "这个箱子给我留着喵", act: "spoon" },
-      { by: "online", line: "那是装硬件用的" },
-      { by: "neko", line: "硬件可以放地上，箱子不行喵" },
+      { by: "neko", line: "这个箱子给我留着喵", act: "boxHideSeek" },
+      { by: "online", line: "刚才还在这里，怎么只剩个箱子" },
+      { by: "neko", line: "嘘……我从另一边出来了喵" },
+      { by: "online", line: "目标重新出现。刚才那只猫一直在箱子后面" },
     ],
     [
       { by: "neko", line: "墙上有个光点在动喵", act: "pounce" },
@@ -4617,9 +4620,9 @@ export const CHAT_MOMENTS: readonly ChatMoment[] = [
       { by: "neko", line: "那我换个不透明的喵" },
     ],
     [
-      { by: "neko", line: "这块地方最暖和喵", act: "spoon" },
-      { by: "online", line: "那是机箱旁边" },
-      { by: "neko", line: "怪不得，原来是暖风机喵" },
+      { by: "neko", line: "这块地方最暖和喵", act: "blanketPaw" },
+      { by: "online", line: "刚才那只爪子是不是动了" },
+      { by: "neko", line: "我没有醒，只是被子在找你喵" },
     ],
     [
       { by: "neko", line: "等一下，我整理完就来喵", act: "groom" },

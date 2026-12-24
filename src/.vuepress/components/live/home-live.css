@@ -1857,6 +1857,49 @@ html.dark .home-live-avatar {
   animation-delay: 0.3s;
 }
 
+/* 纸箱躲猫：左边躲进去，右边找一找、探爪，最后猫猫自己冒出来 */
+.home-live-slot--left.is-playing[data-play="boxHideSeek"] {
+  animation: neko-play-box-hide 4.6s var(--play-ease);
+  z-index: 1;
+}
+
+.home-live-slot--right.is-playing[data-play="boxHideSeek"] {
+  animation: neko-play-box-search 4.6s var(--play-ease);
+  z-index: 2;
+}
+
+/* 被窝伸爪：一只先缩进被窝，另一只等一拍再轻轻碰一下 */
+.home-live-slot--left.is-playing[data-play="blanketPaw"] {
+  animation: neko-play-blanket-hide 4s var(--play-ease);
+}
+
+.home-live-slot--right.is-playing[data-play="blanketPaw"] {
+  animation: neko-play-blanket-poke 4s var(--play-ease);
+}
+
+.home-live-prop {
+  position: absolute;
+  left: 50%;
+  top: -17px;
+  z-index: 4;
+  display: grid;
+  width: 44px;
+  height: 38px;
+  place-items: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.home-live-prop--boxHideSeek {
+  top: -21px;
+  filter: drop-shadow(0 2px 1px #493a4c55);
+}
+
+.home-live-prop--blanketPaw {
+  top: -15px;
+  filter: drop-shadow(0 2px 1px #4d426855);
+}
+
 /* 挨着打呼噜：两只靠在一起，呼噜声此起彼伏（右边慢半拍就是一个接一个） */
 .home-live-slot.is-playing[data-play="purrPile"] {
   animation: neko-play-purr 5s var(--play-ease);
@@ -3586,22 +3629,125 @@ html.dark .home-live-avatar {
     transform: translate(0, 0) scale(1, 1);
   }
 
-  22% {
-    transform: translate(calc(var(--meet-x) * 0.18), calc(var(--meet-y) * 0.18)) scale(1.04, 0.96);
+  18% {
+    transform: translate(calc(var(--meet-x) * 0.12), calc(var(--meet-y) * 0.12)) scale(1.03, 0.97);
   }
 
-  40% {
-    transform: translate(calc(var(--meet-x) * 0.26), calc(var(--meet-y) * 0.26 + 3px))
+  36% {
+    transform: translate(calc(var(--meet-x) * 0.24), calc(var(--meet-y) * 0.24 + 3px))
       scale(1.06, 0.93);
   }
 
-  58% {
-    transform: translate(calc(var(--meet-x) * 0.24), calc(var(--meet-y) * 0.24 + 2px))
-      scale(1.03, 0.95);
+  48%,
+  60% {
+    transform: translate(calc(var(--meet-x) * 0.22), calc(var(--meet-y) * 0.22 + 2px))
+      scale(1.04, 0.95);
+  }
+
+  72% {
+    transform: translate(calc(var(--meet-x) * 0.14), calc(var(--meet-y) * 0.14)) scale(1.01, 0.99);
+  }
+
+  86% {
+    transform: translate(calc(var(--meet-x) * 0.04), calc(var(--meet-y) * 0.04)) scale(1, 1);
+  }
+}
+
+@keyframes neko-play-box-hide {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+
+  18% {
+    transform: translate(calc(var(--meet-x) * 0.12), calc(var(--meet-y) * 0.12 + 2px)) scale(1.01, 0.97);
+    opacity: 1;
+  }
+
+  34%,
+  64% {
+    transform: translate(calc(var(--meet-x) * 0.24), calc(var(--meet-y) * 0.24 + 3px)) scale(0.9, 0.82);
+    opacity: 0.58;
+  }
+
+  76% {
+    transform: translate(calc(var(--meet-x) * 0.12), calc(var(--meet-y) * 0.12 - 3px)) scale(1.02, 1.04);
+    opacity: 1;
+  }
+}
+
+@keyframes neko-play-box-search {
+  0%,
+  16%,
+  72%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+
+  28% {
+    transform: translate(calc(var(--meet-x) * 0.08), calc(var(--meet-y) * 0.08)) rotate(calc(-4deg * var(--play-dir)));
+  }
+
+  42% {
+    transform: translate(calc(var(--meet-x) * 0.16), calc(var(--meet-y) * 0.16)) rotate(calc(4deg * var(--play-dir)));
+  }
+
+  56% {
+    transform: translate(calc(var(--meet-x) * 0.2), calc(var(--meet-y) * 0.2)) rotate(calc(-2deg * var(--play-dir)));
+  }
+
+  64% {
+    transform: translate(calc(var(--meet-x) * 0.12), calc(var(--meet-y) * 0.12 + 2px)) rotate(0deg);
+  }
+
+  82% {
+    transform: translate(calc(var(--meet-x) * 0.08), calc(var(--meet-y) * 0.08)) rotate(calc(2deg * var(--play-dir)));
+  }
+}
+
+@keyframes neko-play-blanket-hide {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  20% {
+    transform: translate(calc(var(--meet-x) * 0.14), calc(var(--meet-y) * 0.14 + 1px)) scale(1.01, 0.98);
+  }
+
+  38%,
+  60% {
+    transform: translate(calc(var(--meet-x) * 0.22), calc(var(--meet-y) * 0.22 + 5px)) scale(1.03, 0.9);
+  }
+
+  72% {
+    transform: translate(calc(var(--meet-x) * 0.16), calc(var(--meet-y) * 0.16 + 2px)) scale(1.01, 0.96);
+  }
+
+  88% {
+    transform: translate(calc(var(--meet-x) * 0.04), calc(var(--meet-y) * 0.04)) scale(1);
+  }
+}
+
+@keyframes neko-play-blanket-poke {
+  0%,
+  22%,
+  48%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+
+  34% {
+    transform: translate(calc(var(--meet-x) * 0.1), calc(var(--meet-y) * 0.1)) rotate(calc(-3deg * var(--play-dir)));
+  }
+
+  62% {
+    transform: translate(calc(var(--meet-x) * 0.18), calc(var(--meet-y) * 0.18 + 1px)) rotate(calc(4deg * var(--play-dir)));
   }
 
   78% {
-    transform: translate(calc(var(--meet-x) * 0.12), calc(var(--meet-y) * 0.12)) scale(1.01, 0.99);
+    transform: translate(calc(var(--meet-x) * 0.12), calc(var(--meet-y) * 0.12)) rotate(calc(-1deg * var(--play-dir)));
   }
 }
 

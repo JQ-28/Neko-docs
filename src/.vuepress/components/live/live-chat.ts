@@ -136,6 +136,8 @@ const SAID_MAX_WEIGHT = 10;
 
 /** 说话要用到的几件外界情况，都由组件喂进来 */
 export interface TalkHost {
+  /** 独立场景只说自己的台词，不混入首页的心情台词和即兴对话。 */
+  lines?: SpeechLines;
   /** 眼下住在这扇窗口里的卡片 */
   cards: () => CardSpec[];
   /** 卡片区在不在视野里 */
@@ -413,7 +415,7 @@ export function useLiveTalk(host: TalkHost): LiveTalk {
   function markSaid(line: string): void {
     if (!line) return;
     saidAt.set(line, Date.now());
-    saveSaid();
+    if (!host.lines) saveSaid();
   }
 
   /** 记一笔心情：演完一段就得意、被盯着看就害羞、到了饭点就饿 */
@@ -560,7 +562,8 @@ export function useLiveTalk(host: TalkHost): LiveTalk {
     const moodPool = MOOD_SPEECH_TYPES.includes(type)
       ? moods[currentEmo(host.cards().length)]
       : undefined;
-    const pool = moodPool && Math.random() < MOOD_CHANCE ? moodPool : speechPool(card.kind, type);
+    const pool = host.lines?.[type] ??
+      (moodPool && Math.random() < MOOD_CHANCE ? moodPool : speechPool(card.kind, type));
     // 池子空的时候挑不出句子：这里兜个空串，出口那一层（showSpeech）会直接不开口
     const line = pickByFreshness(pool, (item) => item, lastLine.get(card.id) ?? "") ?? "";
     lastLine.set(card.id, line);
@@ -812,7 +815,7 @@ export function useLiveTalk(host: TalkHost): LiveTalk {
     const cards = host.cards();
     // 只剩一张卡：不合成段对话（凑不出对手戏，这是刻意挡的），但即兴档读的是真数字
     // （在线几只、你在这儿待了多久），跟几张卡无关 —— 单卡也得轮到它，不然这层整层失效
-    const picked =
+    const picked = host.lines ? null :
       cards.length === 1
         ? pickImprov(readMood(rollGates()))
         : Math.random() < MUTTER_CHANCE
@@ -882,7 +885,7 @@ export function useLiveTalk(host: TalkHost): LiveTalk {
   });
 
   // 这台机器上已经听过哪些话，从本地捡回来
-  loadSaid();
+  if (!host.lines) loadSaid();
 
   return {
     speakingId,

@@ -4,7 +4,7 @@
     class="home-live"
     :class="{ 'is-resting': resting, 'is-static': staticMode }"
   >
-    <h2 class="home-intro-title">
+    <h2 v-if="!props.nekoOnly" class="home-intro-title">
       <span class="home-intro-bar" aria-hidden="true"></span>
       此刻的小站
       <span class="home-intro-sub">{{ stageNote }}</span>
@@ -83,6 +83,9 @@
           </span>
         </div>
         <OnlineCounter v-else :static="staticMode" @count="onOnlineCount" />
+        <span v-if="playingIds.has(card.id) && ['boxHideSeek', 'blanketPaw'].includes(playingName)" class="home-live-prop" :class="`home-live-prop--${playingName}`" aria-hidden="true">
+          <TreatPixel :name="playingName === 'boxHideSeek' ? 'box' : 'blanket'" :size="34" />
+        </span>
         <span v-if="treatTarget === card.id" :key="`${treatKind}-${treatNonce}`" class="treat-reaction"
           :class="`treat-reaction--${treatKind === 'matcha' ? 'matcha' : treatKind === 'blanket' ? 'blanket' : treatKind === 'steal' ? 'steal' : treatKind === 'wandCatch' ? 'wand-catch' : treatKind === 'wandMiss' ? 'wand-miss' : 'heart'}`">
           <template v-if="treatKind === 'matcha'">
@@ -149,7 +152,7 @@
         />
       </span>
     </div>
-    <LiveTreats v-if="mounted && !staticMode && liveCards.length"
+    <LiveTreats v-if="mounted && !props.nekoOnly && !staticMode && liveCards.length"
       :cards="liveCards" :hit="giftHit" @aim="aimGift"
       :days="firstSeenDays" :streak="streak" :tick="metaTick"
       :busy="!!draggingId || !!roamingIds.length || !!playingIds.size"
@@ -159,6 +162,9 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+
+const props = defineProps<{ nekoOnly?: boolean; snackMenu?: HTMLElement }>();
+const emit = defineEmits<{ snack: [index: number] }>();
 import { useRouter } from "vue-router";
 import OnlineCounter from "./OnlineCounter.vue";
 import LiveTreats from "./LiveTreats.vue";
@@ -243,7 +249,7 @@ const nekoAvatarSrc = ref(QQ_AVATAR);
 const mounted = ref(false);
 
 /** 跨窗口联动：同一个浏览器里还开着别的 neko 页面时才有邻居 */
-const peerLink = staticMode ? idlePeerLink() : startPeerLink();
+const peerLink = props.nekoOnly || staticMode ? idlePeerLink() : startPeerLink();
 /** 页面切到后台、或者卡片区滚出视野时，卡片上那些常驻动画先停下，别白白耗电。
     首帧先按「不歇」来，免得跟预渲染出来的 class 对不上 */
 const resting = ref(false);
@@ -326,7 +332,8 @@ watch(peerLink.cards, syncCardOrder, { immediate: true });
 
 /** 眼下住在这扇窗口里的卡片（拖走一张就少一张，隔壁搬来一张就多一张）；
     关掉互动时就固定摆两张，当一屏静态卡片 */
-const liveCards = computed(() => {
+const liveCards = computed<CardSpec[]>(() => {
+  if (props.nekoOnly) return [{ id: "sponsor-neko", kind: "neko" }];
   if (staticMode) return [...STATIC_CARDS];
   /** 顺序里查不到的排到末尾去，别让 indexOf 的 -1 把它顶到最前面 */
   const rank = (cardId: string): number => {
@@ -875,6 +882,7 @@ function readPatToday(): number {
 /** 又被碰了一下：今天的账 +1，返回新的数。
     摸头和戳共用一本账 —— 在她看来都是「被碰了一下」，分成两本没有意义 */
 function countPat(): number {
+  if (props.nekoOnly) return 0;
   try {
     const today = localDayNumber(new Date());
     const count = readPatToday() + 1;
@@ -929,11 +937,25 @@ const show = useLiveShow({
 });
 
 /** 说话：谁来说、说什么、多久说一段 */
+const sponsorIdle = [
+  "点点上面的零食，看看我喜欢哪一种。",
+  "今天的猫粮够吃啦，先给自己留份夜宵喵。",
+  "陪我看一会儿菜单，也算投喂啦。",
+];
 const talk = useLiveTalk({
+  lines: props.nekoOnly ? {
+    solo: sponsorIdle,
+    idle: sponsorIdle,
+    arrive: sponsorIdle,
+    poke: ["戳我可不会扣钱，只会掉猫毛喵！", "我不是猫条，不能拆开吃呀。", "菜单在上面，我是来陪你选的！"],
+    drag: ["拎稳啦，别把我的猫粮洒了！", "要把我送到零食柜里吗？"],
+    pat: ["摸摸也算投喂，呼噜呼噜……", "这份摸头套餐，我要再来一份！"],
+  } : undefined,
   cards: () => liveCards.value,
   visible: () => stageVisible,
   // 页面切到后台就别说话了：说了也没人听得见，白排一场
   ready: () =>
+    (!props.nekoOnly || !speakingId.value) &&
     !aiming && !drag && !show.isPlaying() && roamingIds.value.length === 0 && !document.hidden,
   // 被戳的回话比它宽松：正演着戏也回一句 —— 那是用户主动点的一下
   canPoke: () => !drag && roamingIds.value.length === 0 && !document.hidden,
@@ -973,6 +995,30 @@ const talk = useLiveTalk({
 
 const { playingName, playSide, playingIds } = show;
 const { speakingId, speech, speechShown, speakingGesture, mood, sayParity } = talk;
+
+function saySponsorLine(line: string, hearts = false) {
+  const card = liveCards.value[0];
+  if (!props.nekoOnly || !card || drag) return;
+  if (hearts) {
+    respondToTreat(line, 'heart', card.id, '');
+    return;
+  }
+  talk.stop();
+  talk.sayLine(card, line);
+  talk.scheduleAfterGreeting();
+}
+
+defineExpose({
+  saySponsorLine,
+  aimSnack(active: boolean, x = 0, y = 0) {
+    const id = active ? giftHit(x, y) : '';
+    aimGift(active, id, x, y, false);
+    return !!id;
+  },
+  cancelSponsorDrag() {
+    if (props.nekoOnly) onWindowBlur();
+  },
+});
 
 /** 小字与灯那半分钟一次的心跳：computed 只在依赖变了才重算，
     而「该换句了」「该换挡了」这两件事本身不会发出通知，得靠它推一把 */
@@ -1050,10 +1096,11 @@ let followTimer = 0;
 onBeforeUnmount(() => {
   window.clearTimeout(reactionTimer);
   window.clearTimeout(followTimer);
+  window.clearTimeout(lingerTimer);
 });
 function respondToTreat(line: string, kind: string, target: string, follow: string): void {
   const card = target ? liveCards.value.find(c => c.id === target) : liveCards.value[0];
-  if (!card || drag || roamingIds.value.length || playingIds.value.size) return;
+  if (!card || drag || roamingIds.value.length || (!props.nekoOnly && playingIds.value.size)) return;
   window.clearTimeout(followTimer);
   stolenFrom.value = "";
   stolenGift.value = "";
@@ -1107,6 +1154,7 @@ function respondToTreat(line: string, kind: string, target: string, follow: stri
 }
 
 const nekoMeta = computed(() => {
+  if (props.nekoOnly) return "正在看零食菜单";
   void metaTick.value;
   const emo = mood.value;
   if (emo !== "normal") return nekoMetaLine(readMetaScene(emo));
@@ -1253,6 +1301,32 @@ function resumeAll(): void {
 }
 
 /** 卡片多半在首屏下面，露头了才开演：在视野里隔一阵循环一段，滚走就停 */
+let welcomed = false;
+let lingerTimer = 0;
+let lingered = false;
+function sponsorVisit(visible: boolean) {
+  window.clearTimeout(lingerTimer);
+  if (!visible) return;
+  if (!welcomed) {
+    welcomed = true;
+    const hour = new Date().getHours();
+    if (!talk.isChatting() && !drag && !aiming) {
+      saySponsorLine(hour >= 23 || hour < 6
+        ? '夜深啦，摸摸头就去睡吧，零食明天再看。'
+        : '欢迎来补给站！点点零食，或者免费摸摸头。');
+    }
+  }
+  if (!lingered) lingerTimer = window.setTimeout(lingerHint, 30000);
+}
+function lingerHint() {
+  if (document.hidden || talk.isChatting() || drag || aiming || document.querySelector('dialog[open]')) {
+    lingerTimer = window.setTimeout(lingerHint, 8000);
+    return;
+  }
+  lingered = true;
+  saySponsorLine('陪我看了这么久的菜单，已经很开心啦。不用勉强喵。');
+}
+
 function watchStage(): void {
   const target = stage.value;
   if (!target) return;
@@ -1266,6 +1340,7 @@ function watchStage(): void {
 
       // 静态模式只留省电那一半：卡片摆上就完了，不排戏也不说话
       if (staticMode) return;
+      if (props.nekoOnly) sponsorVisit(visible);
 
       if (!visible) {
         // 滚走了就别演、也别说话了，等滚回来再接着排
@@ -1844,6 +1919,18 @@ function probeAt(x: number, y: number): { hit: DropHit | null; blocked: boolean 
        但它**只认归类出来的落点**，自己标了 data-drop 的不算 ——
        那几处要维持「猫压住哪儿就是哪儿」，不然又回到「手指压在落点上、猫其实在别处」 */
 function dropUnder(x: number, y: number): DropHit | null {
+  if (props.nekoOnly) {
+    const buttons = props.snackMenu?.querySelectorAll<HTMLElement>('[data-snack]');
+    if (!buttons) return null;
+    for (const el of buttons) {
+      const r = el.getBoundingClientRect();
+      if (dragPointer.x >= r.left && dragPointer.x <= r.right &&
+          dragPointer.y >= r.top && dragPointer.y <= r.bottom) {
+        return { el, kind: 'snack', category: null };
+      }
+    }
+    return null;
+  }
   const center = probeAt(x, y);
   if (center.blocked) return null;
 
@@ -2375,8 +2462,10 @@ function onPointerMove(event: PointerEvent, card: CardSpec): void {
   syncBubbleSide(drag.slot, drag.baseTop + dy - lift);
 
   // 顺手数一数彩蛋：摇猫猫、遛猫
-  if (dragTrack.shake(event.clientX, Date.now())) markEgg("cardShake");
-  if (dragTrack.walk(dx, dy)) markEgg("cardWalk");
+  if (!props.nekoOnly) {
+    if (dragTrack.shake(event.clientX, Date.now())) markEgg("cardShake");
+    if (dragTrack.walk(dx, dy)) markEgg("cardWalk");
+  }
 
   // 手把卡片带到屏幕边上就自动滚页（下一句那条「减少动效」会提前 return，
   // 所以这个调用必须排在它前面，不然省电模式下页外那些落点永远够不到）
@@ -2460,6 +2549,12 @@ function onPointerUp(event: PointerEvent): void {
   const dropped = liveCards.value.find((item) => item.id === cardId);
   const center = heldCenter();
   const target = dropped && center ? dropUnder(center.x, center.y) : null;
+  if (props.nekoOnly && target?.kind === 'snack') {
+    releaseDrag();
+    show.resume();
+    emit('snack', Number(target.el.dataset.snack));
+    return;
+  }
   // 泛化落点给「换位」让路：卡片中心正压在另一张卡上时，那是要换位 ——
   // 这时候 hitTest 可能只看得见盖在上面的浮层（公告、更新卡），别用一个泛化落点把它抢了
   const swapWins = target?.category != null && reorderTarget(slot, cardId) !== null;
@@ -2598,11 +2693,13 @@ onMounted(() => {
   scheduleNudge();
 
   // 观众手上在忙什么：划、点、敲键盘都算，滚页面另外记
-  awayDays = readAwayDays();
-  visitTimes = readVisitTimes();
-  streak = readStreak();
-  firstSeenDays = readFirstSeenDays();
-  patToday = readPatToday();
+  if (!props.nekoOnly) {
+    awayDays = readAwayDays();
+    visitTimes = readVisitTimes();
+    streak = readStreak();
+    firstSeenDays = readFirstSeenDays();
+    patToday = readPatToday();
+  }
   sleepy = readSleepy();
   specialDay = readSpecialDay();
   doingToday = todayDoing(localDayNumber(new Date()));

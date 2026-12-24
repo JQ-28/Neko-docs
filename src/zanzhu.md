@@ -1,89 +1,35 @@
 ---
 title: 赞助
 icon: /assets/icon/face-kiss-wink-heart.svg
-description: 她跑在开发者的笔记本上，电费网费话费都是自掏，赞助全部花在她身上。
+description: 自愿给 Neko 添点猫粮，或请开发者 JQ 喝瓶可乐。所有功能免费开放。
 pageview: true
+photoSwipe: false
 copyright: false
-footer: 我很可爱，请给我打钱
+footer: 明天也来找 Neko 玩吧！
 ---
 
-<style scoped>
-.sponsor-closing {
-  margin: 38px 0 8px;
-  color: #625b71;
-  font-size: 1rem;
-  line-height: 1.7;
-  text-align: center;
-}
+# Neko 的猫粮补给站
 
-.sponsor-closing strong {
-  color: #353044;
-  font-weight: 700;
-}
+Neko 住在 JQ 的自用笔记本里，每天陪大家查分、聊天、整活，偶尔也会偷偷摸鱼。
 
-html.dark .sponsor-closing {
-  color: #b9b3c5;
-}
+你的投喂可以帮忙分担电费、网费和设备维护开销，也可以作为 JQ 开发和维护 Neko 的个人报酬。说不定下次写代码时，手边那瓶可乐就是你请的！
 
-html.dark .sponsor-closing strong {
-  color: #f1edf7;
-}
-</style>
+**投喂完全自愿，所有功能都免费。** 请先照顾好自己的生活，未成年人请先征得监护人同意。
 
-# 赞助支持
+## 今天想投喂什么？
 
-:::info ❀ 关于赞助
-Neko 住在 JQ 的自用笔记本上，挂在家里运行 —— 电费、网费、话费加起来是一笔不小的日常开销。
+<SponsorShowcase>
 
-你赞助的钱都会花在这里，也就是给她买"猫粮"，让她能继续跑下去。
+## 来自 Neko 和 JQ 的谢意
 
-如果您条件允许的话，希望您能尽一份绵薄之力，也算是为了 Neko 的长久发展做贡献啦！
+</SponsorShowcase>
 
-**非常感谢每一位支持者！** ww
-:::
+想上榜的话，在转账备注里写「同意公开昵称：你的昵称」，或投喂后联系 JQ 确认。只想悄悄投喂的话，什么都不用填。名单由 JQ 手动更新。
 
-:::warning ❀ 还没成年的话
-先问问家里大人 —— 猫粮的事不急。
+## 不投喂也没关系
 
-你好好用它、帮忙看看 Bug、有想法就说一声，这些本来就是最好的支持啦。
-:::
+给项目点个 Star、告诉 JQ 哪里出了 Bug，或者邀请朋友来玩，都是在帮 Neko 变得更好。
 
----
-
-## 赞助方式
-
-选择你喜欢的方式支持 Neko 吧~
-
-<SponsorShowcase part="methods" />
-
----
-
-## 赞助者福利
-
-先说明一句：**赞助是心意，不是买东西。** 她不靠这个活着 —— 你赞助多少、或者一分不赞助，能用到的功能完全一样。下面这些只是我这边能想到的一点谢意。
-
-感谢你的支持！赞助者可以获得：
-
-<SponsorShowcase part="perks" />
-
-:::danger 🔞 警告
-点击上面的链接查看神秘福利（bushi）
-:::
-
-:::tip 想上感谢名单的话
-赞助之后**把昵称发给 JQ 就行**（微信 / QQ / 支付宝 / 爱发电里用哪个昵称都可以），转账时在备注里写一句也行 —— 不然我这边只看到一笔流水，认不出是谁 ww
-:::
-
----
-
-## 无法赞助也没关系
-
-即使无法提供经济支持，你的使用、反馈和分享也是对我们最好的支持喵~
-
-欢迎：
-
-<SponsorShowcase part="alternatives" />
-
-<p class="sponsor-closing">
-  <strong>💕 谢谢你！让我们一起让 Neko 变得更好！</strong>
-</p>
+> 就算今天什么都没有投喂，明天你再来找我玩，我也一样会很开心的。
+>
+> —— Neko

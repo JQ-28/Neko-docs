@@ -1,10 +1,10 @@
 ---
 title: 感谢名单
 icon: /assets/icon/heart.svg
-description: 赞助过 neko 的每一位，昵称都记在这里。
+description: 谢谢支持 Neko 运行和 JQ 开发维护的每一位朋友，包括选择匿名的你。
 pageview: true
 copyright: false
-footer: Neko docs - 感谢名单
+footer: 谢谢你来陪 Neko 玩。
 ---
 
 <style scoped>
@@ -106,14 +106,12 @@ html.dark .thanks-signature {
 
 # 感谢名单
 
-:::info 致赞助者
-她 2022 年 2 月 22 日出生，到今天已经陪大家走过四年多。名单上的每一个昵称，都是这段路上真实出现过的人。
+:::info 来自 Neko 和 JQ 的谢意
+谢谢名单上的朋友，也谢谢每一位选择匿名支持的人。
 
-谢谢你们。
+你的投喂可以分担 Neko 的电费、网费和设备维护开销，也可以作为 JQ 开发和维护 Neko 的个人报酬。
 
-Neko 的电费、网费、话费一直是 JQ 自己扛着的，日复一日。你们帮的这一把，实实在在让她能接着跑下去 —— 具体够她跑多久，我没敢细算，怕算完又想去找份活干（笑）。
-
-她不需要很多，只是别让她因为"养不起"而停下来。谢谢你们一起分担了这件事 ฅ^•ﻌ•^ฅ
+投喂完全自愿，所有功能都免费。请先照顾好自己的生活，未成年人请先征得监护人同意。
 :::
 
 ***
@@ -126,21 +124,20 @@ Neko 的电费、网费、话费一直是 JQ 自己扛着的，日复一日。�
 
 ## 赞助者名单
 
-排名不分先后 —— 这份名单只是按我手上记录的顺序排的 ww
+昵称按记录顺序展示，不按金额排名。
 
 <ThankYouBoard part="names" />
 
 :::tip 说明
-以上昵称均使用微信/QQ/支付宝/爱发电昵称\
-如有遗漏，[找 JQ-28 说一声](/about/me) 就行，或者直接在群里 @ 一下 ww
+如希望公开昵称，或想修改、撤下已展示的昵称，请[联系 JQ-28](/about/me)。也可以选择匿名支持。
 :::
 
 ***
 
 <div class="thanks-outro">
   <p class="thanks-outro-lead">
-    <strong>名单还会一直长下去</strong><br>
-    下次加人时，希望上面有你 ฅ^•ﻌ•^ฅ
+    <strong>谢谢你来陪 Neko 玩。</strong><br>
+    不投喂也没关系。分享建议、反馈问题，都是对 Neko 和 JQ 的支持。
   </p>
 
   <p class="thanks-outro-action">
@@ -148,7 +145,7 @@ Neko 的电费、网费、话费一直是 JQ 自己扛着的，日复一日。�
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 20.1S4.5 15.6 4.5 9.8a4.4 4.4 0 0 1 7.5-3 4.4 4.4 0 0 1 7.5 3c0 5.8-7.5 10.3-7.5 10.3Z"/>
       </svg>
-      <span>我也想支持 Neko</span>
+      <span>回猫粮补给站摸摸头</span>
     </a>
   </p>
 

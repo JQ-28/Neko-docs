@@ -248,7 +248,7 @@ footer: Neko docs - 介绍
 
 ## 进门之后
 
-单击卡片 ![Logo](/assets/icon/credit-card.svg =15x15)![Logo](/assets/icon/arrow-pointer.svg =15x15) 即可进入对应卡片。
+楼上的灯暂时关着，但还能翻开旧图纸，看看以前的样子。要找现在聊天的人，顺着旋转楼梯去地下室。
 
 
   ```component VPCard

@@ -5,6 +5,7 @@ MIT License, Copyright (c) dylanharriscameron (Dylan)
 
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
+import { sponsors } from "./sponsors";
 
 type BoardPart = "stats" | "names";
 type SponsorGlyph = "heart" | "star" | "flower";
@@ -18,32 +19,6 @@ const BIRTH_MONTH = 2;
 const BIRTH_DAY = 22;
 
 const TOTAL_SUPPORT = "¥600+";
-
-const sponsors = [
-  "心燃",
-  "Nớvậ、星辰",
-  "宝宝你是一个大葱",
-  "世一晴",
-  "守宸",
-  "巡林官小小提",
-  "八戒",
-  "yee~",
-  "Al8sN",
-  "French wooden egg",
-  "奕迟",
-  "Napart",
-  "彩叶",
-  "whiteLT",
-  "孤枫",
-  "攸枫凝",
-  "Meow!",
-  "✞Fu聚乙烯✞",
-  "isAe",
-  "Cloud_Yume",
-  "迷途归",
-  "爱发电用户_86fb0",
-  "一般路过Youkia",
-] as const;
 
 const SPONSOR_COUNT = sponsors.length;
 const TONE_CLASSES = ["tone-sakura", "tone-sky", "tone-mint", "tone-lilac"] as const;

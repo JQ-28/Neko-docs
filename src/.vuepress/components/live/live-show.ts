@@ -79,6 +79,8 @@ export const PLAY_SCRIPTS: readonly PlayScript[] = [
   { name: "earBite", durationMs: 3200, withPeek: false },
   { name: "backRub", durationMs: 3600, withPeek: false, vibe: "calm" },
   { name: "boxSit", durationMs: 4500, withPeek: false, vibe: "calm" },
+  { name: "boxHideSeek", durationMs: 4600, withPeek: false },
+  { name: "blanketPaw", durationMs: 4000, withPeek: false, vibe: "calm" },
   { name: "purrPile", durationMs: 5500, withPeek: false, vibe: "calm" },
   { name: "pawSwat", durationMs: 3000, withPeek: false },
   { name: "pawLick", durationMs: 3400, withPeek: false },
