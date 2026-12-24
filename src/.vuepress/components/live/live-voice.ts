@@ -114,8 +114,8 @@ function ensureContext(): AudioContext | null {
 /** 这一声用的声线：感叹号整句升 3 个半音，省略号整句降 3 个半音、最后一个字往下滑 */
 function voiceFor(kind: CardKind, tone: LineTone, isLast: boolean): Partial<VoiceParams> {
   const base = CARD_VOICES[kind];
-  if (tone === "shout") return { scale: base.scale.map((n) => n + 3) };
-  if (tone === "sad") return { scale: base.scale.map((n) => n - 3), fall: isLast ? -4 : 0 };
+  if (tone === "shout") return { ...base, scale: base.scale.map((n) => n + 3) };
+  if (tone === "sad") return { ...base, scale: base.scale.map((n) => n - 3), fall: isLast ? -4 : 0 };
   return base;
 }
 

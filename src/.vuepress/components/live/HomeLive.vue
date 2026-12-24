@@ -2,7 +2,8 @@
   <section
     ref="stage"
     class="home-live"
-    :class="{ 'is-resting': resting, 'is-static': staticMode }"
+    :class="{ 'is-resting': resting, 'is-static': staticMode, 'is-floating': floatReady }"
+    :style="floatStyle"
   >
     <h2 v-if="!props.nekoOnly" class="home-intro-title">
       <span class="home-intro-bar" aria-hidden="true"></span>
@@ -164,7 +165,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
-const props = defineProps<{ nekoOnly?: boolean; snackMenu?: HTMLElement }>();
+const props = defineProps<{ nekoOnly?: boolean; snackMenu?: HTMLElement; floating?: boolean }>();
 const emit = defineEmits<{ snack: [index: number] }>();
 import { useRouter } from "vue-router";
 import OnlineCounter from "./OnlineCounter.vue";
@@ -256,6 +257,233 @@ const peerLink = props.nekoOnly || staticMode ? idlePeerLink() : startPeerLink()
 const resting = ref(false);
 /** 本窗口的显示顺序（拖卡片互相换位改的就是它），各扇窗口各排各的 */
 const cardOrder = ref<string[]>([]);
+
+/** 赞助页的猫浮在视口上：位置是屏幕坐标，拖到哪停哪，并记住下次还在那儿；
+    压住按钮、链接、图片这类内容时会挪开一点（只是临时避让，不动记住的位置） */
+interface FloatPos {
+  x: number;
+  y: number;
+}
+interface FloatRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+const FLOAT_MODE = props.floating === true && !staticMode;
+const FLOAT_POS_KEY = "neko-sponsor-card-pos";
+const FLOAT_EDGE = 8;
+const AVOID_GAP = 8;
+const AVOID_SELECTOR = "button, a, img, input, select, textarea, video, iframe";
+const floatReady = ref(false);
+const floatPos = ref<FloatPos>({ x: 0, y: 0 });
+let floatHome: FloatPos = { x: 0, y: 0 };
+let floatAvoidFrame = 0;
+let floatAvoidTimer = 0;
+let floatSettleTimer = 0;
+const floatStyle = computed(() =>
+  FLOAT_MODE && floatReady.value
+    ? { translate: `${floatPos.value.x}px ${floatPos.value.y}px` }
+    : undefined
+);
+
+function clampFloat(pos: FloatPos, width: number, height: number): FloatPos {
+  const maxX = Math.max(FLOAT_EDGE, window.innerWidth - width - FLOAT_EDGE);
+  const maxY = Math.max(FLOAT_EDGE, window.innerHeight - height - FLOAT_EDGE);
+  return {
+    x: Math.min(Math.max(pos.x, FLOAT_EDGE), maxX),
+    y: Math.min(Math.max(pos.y, FLOAT_EDGE), maxY),
+  };
+}
+
+function readFloatPos(): FloatPos | null {
+  try {
+    const raw = window.localStorage.getItem(FLOAT_POS_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as { x?: unknown; y?: unknown };
+    if (
+      typeof saved.x === "number" &&
+      typeof saved.y === "number" &&
+      Number.isFinite(saved.x) &&
+      Number.isFinite(saved.y)
+    ) {
+      return { x: saved.x, y: saved.y };
+    }
+  } catch {
+    // 隐私模式读不到位置：按首次进来处理
+  }
+  return null;
+}
+
+function saveFloatPos(pos: FloatPos): void {
+  try {
+    window.localStorage.setItem(FLOAT_POS_KEY, JSON.stringify(pos));
+  } catch {
+    // 存不下就只管这一次
+  }
+}
+
+/** 页面上不该被猫压住的那些东西：正文里可点的、能看的图，留一点边距。
+    只看页面正文（.vp-page），导航、目录、页脚不算，省得她为了躲导航满屏跑 */
+function collectAvoidRects(): FloatRect[] {
+  const own = stage.value;
+  if (!own) return [];
+  const scope = own.closest<HTMLElement>(".vp-page") ?? document;
+  const rects: FloatRect[] = [];
+  for (const el of scope.querySelectorAll<HTMLElement>(AVOID_SELECTOR)) {
+    if (own.contains(el)) continue;
+    if (el.closest(".vp-navbar, .vp-sidebar, .vp-toc-wrapper, .vp-toc-placeholder, .vp-footer, .header-anchor")) continue;
+    if (el.closest('[aria-hidden="true"]')) continue;
+    const style = window.getComputedStyle(el);
+    if (style.visibility === "hidden" || style.display === "none" || style.opacity === "0") continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) continue;
+    if (r.bottom <= 0 || r.top >= window.innerHeight || r.right <= 0 || r.left >= window.innerWidth) continue;
+    rects.push({
+      left: r.left - AVOID_GAP,
+      top: r.top - AVOID_GAP,
+      right: r.right + AVOID_GAP,
+      bottom: r.bottom + AVOID_GAP,
+    });
+  }
+  return rects;
+}
+
+function floatOverlap(pos: FloatPos, width: number, height: number, rects: FloatRect[]): number {
+  let area = 0;
+  for (const r of rects) {
+    const ox = Math.min(pos.x + width, r.right) - Math.max(pos.x, r.left);
+    const oy = Math.min(pos.y + height, r.bottom) - Math.max(pos.y, r.top);
+    if (ox > 0 && oy > 0) area += ox * oy;
+  }
+  return area;
+}
+
+function updateFloatAvoid(): void {
+  if (!FLOAT_MODE || !floatReady.value || !stage.value || drag) return;
+  const slot = stage.value.querySelector<HTMLElement>(".home-live-slot");
+  if (!slot) return;
+  const box = slot.getBoundingClientRect();
+  const width = box.width;
+  const height = box.height;
+  if (width < 1 || height < 1) return;
+
+  const desired = clampFloat(floatHome, width, height);
+  const rects = collectAvoidRects();
+  let target = desired;
+  const baseScore = floatOverlap(desired, width, height, rects);
+  if (baseScore > 0) {
+    // 只往上下左右就近让一步，不往屏幕角落乱窜：把压住的几块整体让过去
+    const blockers = rects.filter(
+      (r) =>
+        r.right > desired.x &&
+        r.left < desired.x + width &&
+        r.bottom > desired.y &&
+        r.top < desired.y + height
+    );
+    let left = Infinity;
+    let right = -Infinity;
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const b of blockers) {
+      left = Math.min(left, b.left);
+      right = Math.max(right, b.right);
+      top = Math.min(top, b.top);
+      bottom = Math.max(bottom, b.bottom);
+    }
+    const candidates: FloatPos[] = [
+      { x: left - width, y: desired.y },
+      { x: right, y: desired.y },
+      { x: desired.x, y: top - height },
+      { x: desired.x, y: bottom },
+    ];
+    let bestScore = baseScore;
+    let bestDist = Infinity;
+    for (const candidate of candidates) {
+      const pos = clampFloat(candidate, width, height);
+      const score = floatOverlap(pos, width, height, rects);
+      const dist = Math.abs(pos.x - desired.x) + Math.abs(pos.y - desired.y);
+      if (score < bestScore || (score === bestScore && score < baseScore && dist < bestDist)) {
+        bestScore = score;
+        bestDist = dist;
+        target = pos;
+      }
+    }
+  }
+  if (Math.abs(target.x - floatPos.value.x) > 0.5 || Math.abs(target.y - floatPos.value.y) > 0.5) {
+    floatPos.value = target;
+    syncBubbleSide(slot, target.y);
+  }
+}
+
+/** 滚动时先让她待在原地，停下来过一小会儿再判断要不要让开 —— 滚的过程中一直追着挪会晃眼 */
+function scheduleFloatAvoid(delay = 0): void {
+  if (!FLOAT_MODE) return;
+  if (delay > 0) {
+    window.clearTimeout(floatAvoidTimer);
+    floatAvoidTimer = window.setTimeout(() => {
+      floatAvoidTimer = 0;
+      scheduleFloatAvoid();
+    }, delay);
+    return;
+  }
+  if (floatAvoidFrame) return;
+  floatAvoidFrame = window.requestAnimationFrame(() => {
+    floatAvoidFrame = 0;
+    updateFloatAvoid();
+  });
+}
+
+/** 松手：把拖到的屏幕位置记成新家，槽位的相对位移收回、改由整块画布平移接住，画面不跳 */
+function settleFloatingDrop(slot: HTMLElement): void {
+  if (!drag) return;
+  const lift = drag.touch ? DRAG_LIFT_PX : 0;
+  const next = clampFloat(
+    { x: floatPos.value.x + drag.shiftX, y: floatPos.value.y + drag.shiftY - lift },
+    drag.width,
+    drag.height
+  );
+  floatHome = next;
+  saveFloatPos(next);
+  const root = stage.value;
+  if (root) root.style.transition = "none";
+  floatPos.value = next;
+  slot.style.transition = "none";
+  resetSlotInline(slot);
+  void slot.offsetWidth;
+  slot.style.transition = "";
+  syncBubbleSide(slot, next.y);
+  nextTick(() => {
+    if (!root) return;
+    // 新位置还在「关着过渡」时先刷一遍样式，再放开过渡：
+    // 直接放开的话浏览器会拿旧位置到新位置做一次 translate 过渡，看着像先弹回原处再滑回来
+    void root.offsetWidth;
+    root.style.transition = "";
+  });
+  scheduleFloatAvoid();
+}
+
+function initFloating(): void {
+  if (!FLOAT_MODE || floatReady.value || !stage.value) return;
+  const root = stage.value;
+  // 量的是还在文档流里的原位：首次进来就停在她原本待的地方，以后滚动她都不跟着走
+  const rect = root.getBoundingClientRect();
+  const slot = root.querySelector<HTMLElement>(".home-live-slot");
+  const width = Math.min(240, window.innerWidth - 32);
+  const height = slot?.getBoundingClientRect().height || 88;
+  const saved = readFloatPos();
+  const home = saved ?? { x: rect.left + (rect.width - width) / 2, y: rect.top };
+  floatHome = home;
+  floatPos.value = clampFloat(home, width, height);
+  floatReady.value = true;
+  nextTick(() => {
+    if (slot) syncBubbleSide(slot, floatPos.value.y);
+    updateFloatAvoid();
+    // 页面进场动画、字体加载完之前量到的位置不作数，稍后再看两眼
+    scheduleFloatAvoid(400);
+    floatSettleTimer = window.setTimeout(updateFloatAvoid, 1400);
+  });
+}
 
 /** 两张卡之间真实隔着多远（大编舞的位移全按它算，窄屏自动收窄）。
     开演前每次都能量到，这几个只是兜底：横排取桌面实测的那一对（槽宽 264 + 卡间距 22 = 286，
@@ -585,6 +813,7 @@ function onViewResize(): void {
   }
   lastViewW = w;
   lastViewH = h;
+  if (FLOAT_MODE) scheduleFloatAvoid();
 }
 
 /** 被戳一下时灯亮多久 */
@@ -764,7 +993,8 @@ function compensateScroll(): void {
   const top = window.scrollY;
   const delta = top - lastScrollY;
   lastScrollY = top;
-  if (!drag || delta === 0) return;
+  // 悬浮的猫不跟页面走：她定在视口上，滚页不用补、也不能补
+  if (FLOAT_MODE || !drag || delta === 0) return;
 
   drag.shiftY += delta;
   // 抓手的基准也跟着一起挪：下一次 pointermove 是拿「指针 - 基准」算位移的，
@@ -790,6 +1020,7 @@ function onScroll(): void {
   const now = Date.now();
   lastScrollAt = now;
   compensateScroll();
+  if (FLOAT_MODE) scheduleFloatAvoid(120);
   const doc = document.documentElement;
   const max = doc.scrollHeight - window.innerHeight;
   // 页面不够长就不凑热闹，免得随便一滑就中
@@ -2563,6 +2794,7 @@ function onPointerUp(event: PointerEvent): void {
   const center = heldCenter();
   const target = dropped && center ? dropUnder(center.x, center.y) : null;
   if (props.nekoOnly && target?.kind === 'snack') {
+    if (FLOAT_MODE) settleFloatingDrop(slot);
     releaseDrag();
     show.resume();
     emit('snack', Number(target.el.dataset.snack));
@@ -2608,7 +2840,8 @@ function onPointerUp(event: PointerEvent): void {
   } else {
     // 交还样式：过渡会把卡片带着惯性送回原位，顺带晃两下
     draggingId.value = "";
-    resetSlotInline(slot);
+    if (FLOAT_MODE) settleFloatingDrop(slot);
+    else resetSlotInline(slot);
   }
   // 这条松手路径不走 dropRelease，滚页循环与落点高亮都得自己收
   stopEdgeScroll();
@@ -2685,6 +2918,7 @@ onMounted(() => {
   // 省电那一半静态模式也要：卡片摆着不动，那几条常驻无限动画照样在烧合成器
   watchStage();
   syncResting();
+  if (FLOAT_MODE) nextTick(initFloating);
   document.addEventListener("visibilitychange", onVisibilityChange);
   window.addEventListener("pageshow", onPageShow);
   window.addEventListener("wheel", stopGlide, { passive: true });
@@ -2788,6 +3022,9 @@ onBeforeUnmount(() => {
   window.clearTimeout(touchHoldTimer);
   window.clearTimeout(armTimer);
   window.clearTimeout(topScrollTimer);
+  if (floatAvoidFrame) window.cancelAnimationFrame(floatAvoidFrame);
+  window.clearTimeout(floatAvoidTimer);
+  window.clearTimeout(floatSettleTimer);
   // 停在落点上那笔「把话说完再回去」的收尾：组件都走了，别再回来动 DOM
   clearDropLinger();
   // 归位期间抬着层级的那几笔收尾也一样

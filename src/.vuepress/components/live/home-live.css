@@ -2,6 +2,28 @@
   margin: 0 0 30px;
 }
 
+/* 赞助页的猫：悬浮在视口上，页面怎么滚她都停在原地；位置由脚本写 translate */
+.home-live.is-floating {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  width: min(240px, calc(100vw - 32px));
+  margin: 0;
+  pointer-events: none;
+  transition: translate 0.24s var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.home-live.is-floating .home-live-cards {
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-live.is-floating {
+    transition: none;
+  }
+}
+
 .home-intro-title {
   display: flex;
   align-items: center;

@@ -174,7 +174,7 @@ onBeforeUnmount(() => {
         :style="{ left: `${pointer.x}px`, top: `${pointer.y}px` }" />
     </Teleport>
     <div ref="stage" class="sponsor-neko">
-      <HomeLive ref="neko" neko-only :snack-menu="menu" @snack="feed" />
+      <HomeLive ref="neko" neko-only floating :snack-menu="menu" @snack="feed" />
     </div>
     <div class="counter" :data-channel="channel.name">
       <div class="switch" role="group" aria-label="选择投喂方式">
@@ -266,7 +266,8 @@ html.dark .station {
 .station small, .station p, .thanks dd { color: var(--muted); font-size: .91rem; }
 .station a, .station .power-qr { text-decoration: underline; text-underline-offset: 4px; }
 .station a { color: var(--berry); }
-.sponsor-neko { padding-top: 5rem; line-height: normal; color: var(--vp-c-text); }
+/* 猫卡改成悬浮在视口上（见 HomeLive），这里留出原来那行的高度，下面的内容不往上跳 */
+.sponsor-neko { padding-top: 5rem; min-height: calc(5rem + 118px); box-sizing: border-box; line-height: normal; color: var(--vp-c-text); }
 .power, .tools, .switch { display: flex; align-items: center; gap: 14px; }
 .snack-tray { text-align: center; }
 .snack-tray small { display: block; margin-top: 15px; font-size: .8rem; }
