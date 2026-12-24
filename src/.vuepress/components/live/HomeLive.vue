@@ -25,6 +25,7 @@
       aria-label="可以拖着玩的卡片：鼠标直接拖，手机按住片刻再拖；按回车或空格戳一下"
       @pointerenter="onStageEnter"
       @pointerleave="onStageLeave"
+      @touchstart.prevent
     >
       <div
         v-for="(card, index) in liveCards"
@@ -561,7 +562,17 @@ function onPointerGone(): void {
 
 /** 观众选中了一段文字（手机上长按复制走的是同一个事件） */
 function onSelectionChange(): void {
-  const text = window.getSelection()?.toString().trim() ?? "";
+  const selection = window.getSelection();
+  // 卡片区本来就不给选：有的手机浏览器仍会在长按卡片时选走里面的小字，这里再兜一层清掉
+  if (selection && !selection.isCollapsed) {
+    const node = selection.anchorNode;
+    const anchor = node instanceof Element ? node : node?.parentElement;
+    if (anchor?.closest(".home-live-cards")) {
+      selection.removeAllRanges();
+      return;
+    }
+  }
+  const text = selection?.toString().trim() ?? "";
   if (text.length >= 2) selectionAt = Date.now();
 }
 

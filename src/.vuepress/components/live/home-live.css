@@ -146,12 +146,18 @@ html.dark .home-intro-sub {
   --play-dir: -1;
 }
 
-/* 整块槽位都别给选：气泡挂在卡片外面，只禁卡片的话长按气泡照样会把文字选起来，
-   iOS 还会顺手弹出「拷贝 / 查询」菜单；安卓点一下则闪一块灰底，卡片都不需要这些 */
-.home-live-slot {
+/* 整块卡片区都别给选：气泡挂在卡片外面，只禁卡片的话长按气泡照样会把文字选起来，
+   iOS 还会顺手弹出「拷贝 / 查询」菜单；安卓点一下则闪一块灰底，卡片都不需要这些。
+   子元素也逐个写一遍：有些手机浏览器不把 user-select: none 往下传，
+   长按卡片小字仍会被系统选走 */
+.home-live-slot,
+.home-live-slot *,
+.home-live-cards :deep(*) {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+.home-live-slot {
   -webkit-tap-highlight-color: transparent;
   /* 连戳两下以上是这块卡片的主要互动，得关掉双击缩放（pan-y 关不掉它）。
      放槽位这一层是取祖先交集：卡片那边写死了 none，槽位里的空隙仍能按原生那样滚 */
