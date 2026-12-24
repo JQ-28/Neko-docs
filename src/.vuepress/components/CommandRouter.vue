@@ -354,6 +354,8 @@ let recordText = "";
 let recordActive = false;
 let recordFailed = false;
 let pendingRecordSubmit = false;
+let voiceSession = 0;
+let transcribeAbort: AbortController | undefined;
 
 function fmtTime(date: Date): string {
   const pad = (value: number): string => String(value).padStart(2, "0");
@@ -647,14 +649,15 @@ function scheduleVoiceSubmit(): void {
 }
 
 function startVoice(): void {
-  // 取消优先：无论是否在等待回复，正在聆听就停止（此分支不受 typing 限制）
+  if (!open.value || transcribing.value) return;
   if (listening.value) {
     stopVoice(true);
     return;
   }
-  // voiceMode 还是 record 说明正在等麦克风授权，别重复弹窗
-  if (typing.value || transcribing.value || voiceMode === "record") return;
+  // 识别引擎启动和麦克风授权都可能晚于下一次点击。
+  if (typing.value || voiceMode !== null) return;
 
+  voiceSession += 1;
   const SpeechCtor =
     window.SpeechRecognition ??
     (window as unknown as { webkitSpeechRecognition?: typeof window.SpeechRecognition })
@@ -765,17 +768,26 @@ function stopVoice(submitText = false): void {
   recordSegmentTimer = undefined;
   listening.value = false;
 
-  // 录音模式：交给 onstop 收尾，把最后一段也转写完再决定发不发
-  if (voiceMode === "record") {
+  if (!submitText) {
+    // 取消时不能走末段转写；即使录音器已 inactive，stop 事件也可能还没送达。
+    if (recorder) {
+      recorder.ondataavailable = null;
+      recorder.onstop = null;
+      if (recorder.state !== "inactive") recorder.stop();
+      recorder = null;
+    }
+    recordChunks = [];
+    recordDrain = Promise.resolve();
+    recordFailed = false;
+  } else if (voiceMode === "record") {
     voiceMode = null;
-    pendingRecordSubmit = submitText;
-    const currentRecorder = recorder;
-    // stop 事件是异步的：片段还在就一律交给 onstop 收尾，否则会漏掉刚录满的那一段
-    if (currentRecorder) {
-      if (currentRecorder.state !== "inactive") currentRecorder.stop();
+    pendingRecordSubmit = true;
+    transcribing.value = true;
+    if (recorder) {
+      if (recorder.state !== "inactive") recorder.stop();
       return;
     }
-    void finishRecording();
+    void finishRecording(voiceSession);
     return;
   }
   voiceMode = null;
@@ -830,16 +842,18 @@ function mergeSegmentText(accumulated: string, segment: string): string {
 }
 
 // 每段封口后进队列，串行转写并按顺序拼起来，聊天框里就能随说随出字
-async function transcribeQueuedSegments(): Promise<void> {
-  while (recordQueue.length > 0) {
+async function transcribeQueuedSegments(session: number): Promise<void> {
+  while (recordQueue.length > 0 && session === voiceSession) {
     const blob = recordQueue.shift();
     if (!blob) continue;
     try {
-      const text = await transcribe(blob);
+      const text = await transcribe(blob, session);
+      if (session !== voiceSession) return;
       if (!text) continue;
       recordText = mergeSegmentText(recordText, text);
       if (recordActive) query.value = recordText;
     } catch {
+      if (session !== voiceSession) return;
       // 单段转写失败不影响整句，记下来方便最后给个准确提示
       recordFailed = true;
     }
@@ -847,31 +861,32 @@ async function transcribeQueuedSegments(): Promise<void> {
 }
 
 // 转写串成一条链，await 它就能等到队里最后一段也拼完
-function drainRecordQueue(): Promise<void> {
-  recordDrain = recordDrain.then(transcribeQueuedSegments);
+function drainRecordQueue(session: number): Promise<void> {
+  recordDrain = recordDrain.then(() => transcribeQueuedSegments(session));
   return recordDrain;
 }
 
 // 一段录满就 stop() 封口成完整音频：半截的 webm/mp4 容器 Whisper 认不出来，只有整段才转得出字
-function startSegment(): void {
+function startSegment(session: number): void {
   const stream = recordStream;
-  if (!stream || voiceMode !== "record") return;
+  if (!stream || voiceMode !== "record" || session !== voiceSession) return;
   recordChunks = [];
   const mimeType = pickRecordMime();
   const current = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
   recorder = current;
   current.ondataavailable = (event) => {
-    if (event.data.size > 0) recordChunks.push(event.data);
+    if (session === voiceSession && event.data.size > 0) recordChunks.push(event.data);
   };
   current.onstop = () => {
+    if (session !== voiceSession) return;
     const blob = takeSegment();
     if (blob.size > 0) {
       recordQueue.push(blob);
-      void drainRecordQueue();
+      void drainRecordQueue(session);
     }
     // 用户还没喊停就接着录下一段；喊停了就把最后一段转完再收尾
-    if (voiceMode === "record") startSegment();
-    else void finishRecording();
+    if (voiceMode === "record" && session === voiceSession) startSegment(session);
+    else void finishRecording(session);
   };
   try {
     current.start();
@@ -891,6 +906,7 @@ function startSegment(): void {
 
 // 录音模式：点一下开始录，再点一下停止并提交（移动端唯一能出字的通道）
 function startRecording(): void {
+  const session = voiceSession;
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
     pushMessage({
       role: "neko",
@@ -903,7 +919,7 @@ function startRecording(): void {
     .getUserMedia({ audio: true })
     .then((stream) => {
       // 等授权的工夫用户已经取消了，就别再录
-      if (voiceMode !== "record") {
+      if (voiceMode !== "record" || session !== voiceSession) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
@@ -913,13 +929,14 @@ function startRecording(): void {
       recordActive = true;
       recordSegmentIndex = 0;
       listening.value = true;
-      startSegment();
+      startSegment(session);
       window.clearTimeout(recordTimer);
       recordTimer = window.setTimeout(() => {
         if (listening.value) stopVoice(true);
       }, VOICE_RECORD_MAX_MS);
     })
     .catch(() => {
+      if (session !== voiceSession) return;
       voiceMode = null;
       recordActive = false;
       releaseRecordStream();
@@ -936,19 +953,28 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-async function transcribe(blob: Blob): Promise<string> {
+async function transcribe(blob: Blob, session: number): Promise<string> {
   const audio = toBase64(new Uint8Array(await blob.arrayBuffer()));
-  const response = await fetch(ASR_ENDPOINT, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ audio }),
-  });
-  if (!response.ok) throw new Error(`语音识别接口返回 ${response.status}`);
-  const data = (await response.json()) as { text?: string };
-  return (data.text ?? "").trim();
+  if (session !== voiceSession) return "";
+  const controller = new AbortController();
+  transcribeAbort = controller;
+  try {
+    const response = await fetch(ASR_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ audio }),
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`语音识别接口返回 ${response.status}`);
+    const data = (await response.json()) as { text?: string };
+    return (data.text ?? "").trim();
+  } finally {
+    if (transcribeAbort === controller) transcribeAbort = undefined;
+  }
 }
 
-async function finishRecording(): Promise<void> {
+async function finishRecording(session: number): Promise<void> {
+  if (session !== voiceSession) return;
   const shouldSubmit = pendingRecordSubmit;
   pendingRecordSubmit = false;
   recorder = null;
@@ -959,7 +985,8 @@ async function finishRecording(): Promise<void> {
   transcribing.value = true;
   listening.value = true;
   // 录音期间已经边转边拼，这里只等最后一段也转完再决定发不发
-  await drainRecordQueue();
+  await drainRecordQueue(session);
+  if (session !== voiceSession) return;
   transcribing.value = false;
   listening.value = false;
   recordActive = false;
@@ -1029,9 +1056,22 @@ function openRouter(): void {
 
 function close(): void {
   if (!open.value) return;
+  cancelVoice();
   open.value = false;
   // 弹出 openRouter 压入的记录；popstate 回调里 open 已为 false，不会递归
   if (history.state?.nekoOpen) history.back();
+}
+
+function cancelVoice(): void {
+  voiceSession += 1;
+  transcribeAbort?.abort();
+  recordQueue = [];
+  recordText = "";
+  recordActive = false;
+  pendingRecordSubmit = false;
+  transcribing.value = false;
+  stopVoice(false);
+  releaseRecordStream();
 }
 
 function onPopState(): void {
@@ -1054,7 +1094,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-  stopVoice();
+  cancelVoice();
   routeAbort?.abort();
   eggTimers.forEach((id) => window.clearTimeout(id));
   eggTimers.length = 0;
