@@ -1,9 +1,10 @@
 import { defineClientConfig, usePageData } from "vuepress/client";
-import { defineAsyncComponent, createApp, nextTick, onBeforeUnmount, onMounted, watch } from "vue";
+import { defineAsyncComponent, createApp, h, nextTick, onBeforeUnmount, onMounted, watch } from "vue";
 import { copyText, showTip } from "./components/shared/copy-utils";
 import NavbarToolsLink from "./components/NavbarToolsLink.vue";
 import CustomOutlook from "./components/CustomOutlook.vue";
 import MiaoToggle from "./components/MiaoToggle.vue";
+import VoiceToggle from "./components/VoiceToggle.vue";
 import QQChat from "./components/qq/QQChat.vue";
 import QQMessage from "./components/qq/QQMessage.vue";
 import QQVoice from "./components/qq/QQVoice.vue";
@@ -124,7 +125,7 @@ export default defineClientConfig({
     }
 
     // 移动端汉堡菜单（NavScreen）由主题 v-if 每次开合重建，
-    // 其内部外观区不含喵语开关，需跟随面板重建重新挂载
+    // 其内部外观区不含喵语与说话声开关，需跟随面板重建重新挂载
     function mountMiaoToggle(): void {
       const wrapper = document.querySelector<HTMLElement>(".vp-outlook-wrapper");
       if (!wrapper) {
@@ -139,7 +140,7 @@ export default defineClientConfig({
       miaoApp?.unmount();
       miaoHolder = document.createElement("div");
       wrapper.appendChild(miaoHolder);
-      miaoApp = createApp(MiaoToggle);
+      miaoApp = createApp({ render: () => [h(MiaoToggle), h(VoiceToggle)] });
       miaoApp.mount(miaoHolder);
     }
 

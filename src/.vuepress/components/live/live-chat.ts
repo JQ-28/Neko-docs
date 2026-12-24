@@ -5,6 +5,7 @@
 import { onBeforeUnmount, ref, type Ref } from "vue";
 import { markEgg } from "../eggs/egg-utils";
 import type { CardSpec, PeerSides } from "./live-peer";
+import { blipAt, isVoiceOn, playPrepared, prepareVoice, stopVoice } from "./live-voice";
 import {
   CHAT_IMPROV,
   CHAT_MOMENTS,
@@ -88,6 +89,10 @@ const TYPE_MAX_MS = 130;
 const TYPE_PUNCT_WEIGHT = 2.6;
 /** 去掉标点后不超过这么多字就整句直给：这么短的句子打字反而显得拖 */
 const TYPE_DIRECT_CHARS = 4;
+/** 开着说话声时打字放慢一档，让每个字都来得及响完一声、听感不赶 */
+const VOICE_TYPE_MIN_MS = 85;
+const VOICE_TYPE_MAX_MS = 165;
+const VOICE_TYPE_BUDGET_RATIO = 0.58;
 /** 带 once 的档（稀客才说的话）说过一次，歇这么久才允许再说 */
 const ONCE_GAP_MS = 10 * 60_000;
 /** 正赶上某种心情时，单句台词有多大概率从心情池里挑 */
@@ -497,8 +502,12 @@ export function useLiveTalk(host: TalkHost): LiveTalk {
     const chars = [...line];
     const weights = chars.map((char) => (/[，。！？…、；：～—]/.test(char) ? TYPE_PUNCT_WEIGHT : 1));
     const total = weights.reduce((sum, weight) => sum + weight, 0) || 1;
-    const budget = Math.min(speechLingerMs(line) * TYPE_BUDGET_RATIO, chars.length * TYPE_MAX_MS);
-    const unit = Math.max(TYPE_MIN_MS, budget / total);
+    const voiced = isVoiceOn.value;
+    const budget = Math.min(
+      speechLingerMs(line) * (voiced ? VOICE_TYPE_BUDGET_RATIO : TYPE_BUDGET_RATIO),
+      chars.length * (voiced ? VOICE_TYPE_MAX_MS : TYPE_MAX_MS)
+    );
+    const unit = Math.max(voiced ? VOICE_TYPE_MIN_MS : TYPE_MIN_MS, budget / total);
     return weights.map((weight) => weight * unit);
   }
 
@@ -512,6 +521,7 @@ export function useLiveTalk(host: TalkHost): LiveTalk {
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (bare <= TYPE_DIRECT_CHARS || reduceMotion) {
       speechShown.value = line;
+      playPrepared();
       return;
     }
     const chars = [...line];
@@ -521,6 +531,7 @@ export function useLiveTalk(host: TalkHost): LiveTalk {
     const step = (): void => {
       index += 1;
       speechShown.value = chars.slice(0, index).join("");
+      blipAt(index - 1);
       if (index < chars.length) typeTimer = window.setTimeout(step, delays[index] ?? delays[0]);
     };
     typeTimer = window.setTimeout(step, delays[0] ?? TYPE_MAX_MS);
@@ -534,7 +545,8 @@ export function useLiveTalk(host: TalkHost): LiveTalk {
     speakingId.value = cardId;
     speech.value = line;
     sayParity.value = sayParity.value === "a" ? "b" : "a";
-    // 摆到气泡上：长句一个字一个字冒，短句整句直给
+    // 按说话那张卡的种类选声线，再摆到气泡上：长句一个字一个字冒，短句整句直给
+    prepareVoice(host.cards().find((card) => card.id === cardId)?.kind ?? "neko", line);
     startTyping(line);
     // 说这句时配什么小动作：台词上标了就用标的，没标就照眼下的心情来
     speakingGesture.value =
@@ -917,6 +929,7 @@ export function useLiveTalk(host: TalkHost): LiveTalk {
     hush: () => {
       window.clearTimeout(speechTimer);
       window.clearTimeout(typeTimer);
+      stopVoice();
       speakingId.value = "";
     },
     forget: (cardId) => {
@@ -930,6 +943,7 @@ export function useLiveTalk(host: TalkHost): LiveTalk {
       chatRun += 1;
       // 正在等戏的那半截也算废掉，别一会儿又冒出来
       abortTurn();
+      stopVoice();
       // 这段不说了，把台面还回去：不还的话 holding 会一直为真，
       // 独处小动作（12 秒重试）与特别节目（90 秒重试）被永久压住，直到下一次拖拽才自愈
       host.releaseShow();

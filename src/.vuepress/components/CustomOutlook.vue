@@ -84,6 +84,7 @@
           </button>
         </div>
         <MiaoToggle />
+        <VoiceToggle />
       </div>
     </div>
   </div>
@@ -93,6 +94,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { usePageData } from "vuepress/client";
 import MiaoToggle from "./MiaoToggle.vue";
+import VoiceToggle from "./VoiceToggle.vue";
 
 const THEME_COLOR_KEY = "VUEPRESS_THEME_COLOR";
 const SCHEME_KEY = "vuepress-theme-hope-scheme";
@@ -402,7 +404,8 @@ onBeforeUnmount(() => {
 
   .vp-outlook-wrapper .vp-theme-color,
   .vp-outlook-wrapper .vp-color-mode,
-  .vp-outlook-wrapper .vp-miao-mode {
+  .vp-outlook-wrapper .vp-miao-mode,
+  .vp-outlook-wrapper .vp-voice-mode {
     width: 100%;
   }
 
@@ -413,7 +416,8 @@ onBeforeUnmount(() => {
 
   .vp-theme-color-title,
   .vp-color-mode-title,
-  .vp-miao-mode-title {
+  .vp-miao-mode-title,
+  .vp-voice-mode-title {
     white-space: nowrap;
     flex: none;
   }
