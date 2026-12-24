@@ -89,11 +89,11 @@ html.dark .home-intro-sub {
 }
 
 /* 拎在手上：跟手要快，但留一点点拖尾才像有重量；角度过渡带过冲，甩起来就晃。
-   pointer-events 关掉是为了让命中判定穿透它，看到底下压着哪个落点 */
+   这里不能关 pointer-events：关掉的话手机自己的长按选词会穿过卡片，
+   把手指下方的页面文字选中；落点判定改由 probeAt 用 elementsFromPoint 跳过它 */
 .home-live-slot.is-dragging {
   z-index: 3;
   scale: 1.05;
-  pointer-events: none;
   /* 跟手要 1:1：这里**不能**给 translate 加过渡。
      位置上加过渡，目标移动得越快就落后得越多（0.14s 的缓动，页面贴边自动滚页时
      目标每秒走六百来像素，卡片就落后八十来像素）—— 看着就是「手还捏着，猫已经飘走了」。

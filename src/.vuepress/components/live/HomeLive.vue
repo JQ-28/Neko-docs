@@ -1889,11 +1889,13 @@ function tooBigForOther(el: HTMLElement): boolean {
 
 /** 指针这会儿压在什么上（没压着就是 null）。落点自己在 DOM 上标 data-drop，其余靠归类。
     blocked 表示这点压在卡片槽位上 —— 那是换位的地盘，别再往下找。
-    被拎着的那张自己也算：它挂着 pointer-events: none，elementFromPoint 返回不到它，
-    所以「落到自己身上」这一类本来就不该有，一律按换位处理 */
+    被拎着的那张自己跳过：它的槽位不能关 pointer-events（否则手机长按选词会穿透到页面文字上），
+    所以用 elementsFromPoint 逐个看，跳过拖拽中的槽位，等同原来「落到自己身上」按换位处理 */
 function probeAt(x: number, y: number): { hit: DropHit | null; blocked: boolean } {
-  const found = document.elementFromPoint(x, y);
-  if (!(found instanceof Element)) return { hit: null, blocked: false };
+  const found = document
+    .elementsFromPoint(x, y)
+    .find((el) => !el.closest(".home-live-slot.is-dragging"));
+  if (!found) return { hit: null, blocked: false };
   const marked = found.closest<HTMLElement>("[data-drop]");
   if (marked) return { hit: { el: marked, kind: marked.dataset.drop ?? "", category: null }, blocked: false };
 
