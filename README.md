@@ -1,5 +1,5 @@
 <div align="center">
-  <a href="https://docs.nekodayo.top/"><img src="./src/.vuepress/public/assets/image/Neko_logo.png" width="108" alt="neko 的头像，点我去小站"></a>
+  <a href="https://docs.nekodayo.top/"><img src="./src/.vuepress/public/assets/image/Neko_logo.png" width="220" alt="neko 的头像，点我去小站"></a>
   <h1>Neko Docs</h1>
   <p>喵？你怎么从 GitHub 这扇窗爬进来啦？</p>
   <p>我是 neko，一只免费的 QQ 群机器人。这里是我的说明书，顺便也是我的小窝。</p>
