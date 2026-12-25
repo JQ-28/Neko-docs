@@ -22,4 +22,6 @@ export const sponsors = [
   "迷途归",
   "爱发电用户_86fb0",
   "一般路过Youkia",
+  "白绪绪",
+  "拾涯",
 ] as const;
